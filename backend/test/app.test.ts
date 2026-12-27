@@ -2,8 +2,26 @@ import { test, expect, afterAll } from "vitest";
 import { createApp } from "../src/app.js";
 import { readEnvironment } from "../src/config/environment.js";
 import { once } from "node:events";
+import { BriefAnalysisService } from "../src/services/brief-analysis.js";
+import type { BriefProvider } from "../src/integrations/nvidia-nim.js";
 const origin = "http://localhost:5173";
-const server = createApp(origin).listen(0, "127.0.0.1");
+const provider: BriefProvider = {
+  analyze: async (title, request) => ({
+    projectTitle: title,
+    originalRequest: request,
+    summary: "A test project brief.",
+    confirmedRequirements: [],
+    ambiguousStatements: [],
+    missingDecisions: [],
+    deliverables: ["Test deliverable"],
+    clarificationQuestions: [],
+    inferredInformation: [],
+  }),
+};
+const server = createApp(origin, new BriefAnalysisService(provider)).listen(
+  0,
+  "127.0.0.1",
+);
 await once(server, "listening");
 afterAll(() => server.close());
 const address = server.address();
@@ -30,3 +48,30 @@ test("rejects invalid settings", () => {
     "CLIENT_ORIGIN",
   );
 });
+
+test("analyzes a brief through the injected service", async () => {
+  const res = await fetch(addressToApi("briefs/analyze"), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Origin: origin,
+    },
+    body: JSON.stringify({
+      title: "Event website",
+      request: "Build a modern event website quickly, with registration.",
+    }),
+  });
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({
+    data: {
+      projectTitle: "Event website",
+      originalRequest:
+        "Build a modern event website quickly, with registration.",
+    },
+  });
+});
+
+function addressToApi(path: string) {
+  if (!address || typeof address === "string") throw new Error("Missing port");
+  return `http://127.0.0.1:${address.port}/api/v1/${path}`;
+}

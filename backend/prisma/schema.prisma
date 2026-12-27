@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id              String         @id @default(cuid())
+  title           String
+  originalRequest String
+  summary         String         @default("")
+  status          String         @default("draft")
+  revision        Int            @default(1)
+  approved        Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  requirements    Requirement[]
+  clarifications  Clarification[]
+  designs         SavedDesign[]
+  revisions       Revision[]
+  approvals       Approval[]
+}
+
+model Requirement {
+  id        String   @id @default(cuid())
+  projectId String
+  name      String
+  quote     String
+  kind      String
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model Clarification {
+  id         String   @id @default(cuid())
+  projectId  String
+  question   String
+  answer     String?
+  sourceQuote String?
+  reason     String
+  createdAt  DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model SavedDesign {
+  id        String   @id @default(cuid())
+  projectId String
+  version   Int
+  data      Json
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, version])
+  @@index([projectId])
+}
+
+model Revision {
+  id        String   @id @default(cuid())
+  projectId String
+  number    Int
+  snapshot  Json
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, number])
+  @@index([projectId])
+}
+
+model Approval {
+  id            String   @id @default(cuid())
+  projectId     String
+  revisionNumber Int
+  approvedAt    DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, revisionNumber])
+  @@index([projectId])
+}
