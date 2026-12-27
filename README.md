@@ -1,44 +1,19 @@
 # BriefForgeX
 
-From vague requests to build-ready briefs. A BuildX HackTheFuture project that helps non-technical clients and developers agree on the requirements, design and scope of a web project.
+BuildX visual design editor for clients who want to customize templates by dragging and dropping elements. This checkout contains a connectivity screen and API foundation. No original BuildX UI was present.
 
-## Original interactive prototype
+## Local development
 
-The original Round 1 frontend is preserved, unmodified, in `frontend/prototype/`. It is a functional browser-only demo, not yet a React application or production backend.
+Use Node 24 and npm 11 at the project root.
 
-- Client Studio: intake, source-linked sample requirements, clarifications, visual block editor, approval.
-- Developer Studio: requirements register, evidence, technical plan, shared brief.
-- Shared flow: revision history, browser-local demo persistence, and handoff exports.
-- Responsive navy/cream theme, restrained red accents, light/dark modes.
-
-Run the prototype locally from the repository root:
-
-```bash
-python3 -m http.server 8080 --directory frontend/prototype
+```powershell
+npm ci
+Copy-Item .env.example .env
+npm run dev
 ```
 
-Open [http://localhost:8080](http://localhost:8080). On Windows, use `py -m http.server 8080 --directory frontend/prototype` if Python is installed as `py`.
+Copy the example only on first setup. Defaults also work without a file. Open http://localhost:5173 and look for “API online”. The server reads PORT and CLIENT_ORIGIN. Set VITE_API_ORIGIN to the public API origin before building. Vite exposes VITE_ values to browsers. Keep secrets out of them.
 
-The [original private preview](https://briefforgex-screen-prototype.shapedblade4.chatgpt.site) also remains available to the owner.
+Run `npm run format` to rewrite formatting. CI runs `npm run lint`, `npm run typecheck`, `npm test` and `npm run build`. Serve frontend/dist as static files and run `npm start -w backend` with environment variables injected after building. shared/dist contains declarations only.
 
-## Development
-
-Read [AGENTS.md](AGENTS.md) before implementing the next phase. Keep the original prototype as a UI/UX and behavior reference while breaking the production frontend into reusable components, pages and features, and the backend into MVC, service and repository layers.
-
-The existing analysis is simulated and the storage is localStorage. Real AI extraction, server persistence, authentication and authorization, and deployment have not been implemented. The previously proposed stack was Next.js/React, TypeScript, Tailwind, dnd-kit, Zod, Zustand + IndexedDB, and NVIDIA NIM/Nemotron. Confirm final stack choices and free-tier constraints before adding dependencies. Adaptation AI is planned for Round 3.
-
-## Repository
-
-```text
-BriefForgeX/
-├── frontend/
-│   └── prototype/
-│       ├── index.html
-│       ├── styles.css
-│       └── app.js
-├── AGENTS.md
-├── README.md
-└── .gitignore
-```
-
-Build the production foundation in a separate branch. The source of the original demo should remain available for comparison throughout development.
+Work from a dedicated repository root. Avoid staging files from a parent home directory. See [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [decisions](docs/DECISIONS.md) and [contributor rules](AGENTS.md).
