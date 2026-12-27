@@ -6,7 +6,9 @@ describe("BriefForgeX mock project", () => {
     const first = createDefaultProject();
     const second = createDefaultProject();
 
-    first.questions[0]!.answer = "Name and email";
+    first.raw = "Build an event website";
+    first.title = "Event website";
+    expect(first.questions).not.toBe(second.questions);
 
     expect(second.questions).toHaveLength(0);
     expect(second.raw).toBe("");

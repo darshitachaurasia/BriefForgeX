@@ -1,31 +1,25 @@
 import { beforeEach, expect, test } from "vitest";
+import { createDefaultProject } from "@/features/brief/mock/project";
 import { useBriefStore } from "./brief-store";
 
 beforeEach(() => {
   useBriefStore.setState({
-    role: "client",
-    theme: "light",
-    device: "desktop",
-    selectedBlockId: "b1",
+    project: createDefaultProject(),
+    hydrated: false,
     syncStatus: "idle",
-    sharedProjectId: null,
   });
 });
 
-test("tracks editor state and shared synchronization", () => {
+test("tracks editor state in the project store", () => {
   const store = useBriefStore.getState();
   store.setRole("developer");
   store.setDevice("mobile");
   store.setSelectedBlockId("d2");
-  store.setSharedProjectId("project-1");
-  store.setSyncStatus("synced");
+  store.setHydrated(true);
 
   expect(useBriefStore.getState()).toMatchObject({
-    role: "developer",
-    device: "mobile",
-    selectedBlockId: "d2",
-    sharedProjectId: "project-1",
-    syncStatus: "synced",
+    project: { role: "developer", device: "mobile", selected: "d2" },
+    hydrated: true,
   });
 });
 

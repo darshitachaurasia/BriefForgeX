@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
-import { createDefaultProject, sampleRequest } from "@/features/brief/mock/project";
+import {
+  createDefaultProject,
+  sampleRequest,
+} from "@/features/brief/mock/project";
 import type {
   BriefProject,
   CanvasBlock,
@@ -294,29 +297,34 @@ export function useBriefProject() {
 
   function addBlock(type: CanvasBlock["type"]) {
     rememberDesign();
-    commitProject("Design block added", `${type} added to the page`, (current) => {
-      const templates: Record<CanvasBlock["type"], [string, string, string]> = {
-        Hero: ["Your event starts here", "Event website", "Register"],
-        Text: ["About the event", "Add a short description.", ""],
-        Form: ["Registration form", "Fields to confirm", ""],
-        Features: ["Highlights", "Add key features or benefits.", ""],
-        CTA: ["Join us", "Add a call to action.", ""],
-        Footer: ["Contact us", "Add contact information.", ""],
-      };
-      const [title, body, button] = templates[type];
-      const block: CanvasBlock = {
-        id: `b${Date.now()}${Math.random().toString(16).slice(2, 6)}`,
-        type,
-        title,
-        body,
-        button,
-      };
-      return {
-        ...current,
-        blocks: [...current.blocks, block],
-        selected: block.id,
-      };
-    });
+    commitProject(
+      "Design block added",
+      `${type} added to the page`,
+      (current) => {
+        const templates: Record<CanvasBlock["type"], [string, string, string]> =
+          {
+            Hero: ["Your event starts here", "Event website", "Register"],
+            Text: ["About the event", "Add a short description.", ""],
+            Form: ["Registration form", "Fields to confirm", ""],
+            Features: ["Highlights", "Add key features or benefits.", ""],
+            CTA: ["Join us", "Add a call to action.", ""],
+            Footer: ["Contact us", "Add contact information.", ""],
+          };
+        const [title, body, button] = templates[type];
+        const block: CanvasBlock = {
+          id: `b${Date.now()}${Math.random().toString(16).slice(2, 6)}`,
+          type,
+          title,
+          body,
+          button,
+        };
+        return {
+          ...current,
+          blocks: [...current.blocks, block],
+          selected: block.id,
+        };
+      },
+    );
     showToast(`${type} added`);
   }
 
@@ -427,71 +435,57 @@ function buildBriefMarkdown(project: BriefProject): string {
     analysis?.summary || "No AI-generated summary yet.",
     "",
     "## Confirmed requirements",
-    ...(
-      project.requirements.length
-        ? project.requirements.map(
-            (item) => `- ${item.name} (source: "${item.quote}")`,
-          )
-        : ["- None confirmed"]
-    ),
+    ...(project.requirements.length
+      ? project.requirements.map(
+          (item) => `- ${item.name} (source: "${item.quote}")`,
+        )
+      : ["- None confirmed"]),
     "",
     "## Ambiguous statements",
-    ...(
-      analysis?.ambiguousStatements.length
-        ? analysis.ambiguousStatements.map(
-            (item) =>
-              `- ${item.statement} (source: "${item.quote}") — ${item.reason}`,
-          )
-        : ["- None identified"]
-    ),
+    ...(analysis?.ambiguousStatements.length
+      ? analysis.ambiguousStatements.map(
+          (item) =>
+            `- ${item.statement} (source: "${item.quote}") — ${item.reason}`,
+        )
+      : ["- None identified"]),
     "",
     "## Missing decisions",
-    ...(
-      analysis?.missingDecisions.length
-        ? analysis.missingDecisions.map(
-            (item) => `- ${item.decision} — ${item.whyItMatters}`,
-          )
-        : ["- None identified"]
-    ),
+    ...(analysis?.missingDecisions.length
+      ? analysis.missingDecisions.map(
+          (item) => `- ${item.decision} — ${item.whyItMatters}`,
+        )
+      : ["- None identified"]),
     "",
     "## Deliverables checklist",
-    ...(
-      analysis?.deliverables.length
-        ? analysis.deliverables.map(
-            (item) =>
-              `- [${project.deliverablesCompleted.includes(item) ? "x" : " "}] ${item}`,
-          )
-        : ["- None identified"]
-    ),
+    ...(analysis?.deliverables.length
+      ? analysis.deliverables.map(
+          (item) =>
+            `- [${project.deliverablesCompleted.includes(item) ? "x" : " "}] ${item}`,
+        )
+      : ["- None identified"]),
     "",
     "## Inferred information",
-    ...(
-      analysis?.inferredInformation.length
-        ? analysis.inferredInformation.map(
-            (item) => `- ${item.statement} — ${item.rationale}`,
-          )
-        : ["- None identified"]
-    ),
+    ...(analysis?.inferredInformation.length
+      ? analysis.inferredInformation.map(
+          (item) => `- ${item.statement} — ${item.rationale}`,
+        )
+      : ["- None identified"]),
     "",
     "## Clarification questions and responses",
-    ...(
-      project.questions.length
-        ? project.questions.map(
-            (item) =>
-              `- ${item.name} — ${item.answer || "Unanswered"}${item.source && item.source !== "Missing from request" ? ` (source: "${item.source}")` : ""}`,
-          )
-        : ["- None"]
-    ),
+    ...(project.questions.length
+      ? project.questions.map(
+          (item) =>
+            `- ${item.name} — ${item.answer || "Unanswered"}${item.source && item.source !== "Missing from request" ? ` (source: "${item.source}")` : ""}`,
+        )
+      : ["- None"]),
     "",
     "## Visual design",
-    ...(
-      project.blocks.length
-        ? project.blocks.map(
-            (block) =>
-              `- ${block.type}: ${block.title}${block.body ? ` — ${block.body}` : ""}`,
-          )
-        : ["- No canvas sections"]
-    ),
+    ...(project.blocks.length
+      ? project.blocks.map(
+          (block) =>
+            `- ${block.type}: ${block.title}${block.body ? ` — ${block.body}` : ""}`,
+        )
+      : ["- No canvas sections"]),
   ];
   return lines.join("\n");
 }
