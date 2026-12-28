@@ -21,10 +21,14 @@ import {
   House,
   Clock3,
   Settings2,
+  ArrowLeft,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { BriefProject } from "@/features/brief/types";
-import { hasProject } from "@/features/brief/workspace";
+import {
+  hasProject,
+  shouldShowProjectNavigation,
+} from "@/features/brief/workspace";
 import { allPages } from "@/features/editor/studio-model";
 import type { SyncStatus } from "@/store/brief-store";
 
@@ -76,15 +80,18 @@ export function BriefShell({
   const [newPage, setNewPage] = useState(false);
   const [pageName, setPageName] = useState("");
   const welcome = route === "welcome";
+  const intake = route === "intake";
   const open = project.questions.filter((q) => !q.answer.trim()).length;
   const pages = allPages(project);
   const hasActiveProject = hasProject(project);
-  const nav =
-    project.role === "client"
-      ? hasActiveProject
+  const showProjectNavigation = shouldShowProjectNavigation(route, project);
+  const nav = intake
+    ? []
+    : project.role === "client"
+      ? showProjectNavigation
         ? clientNav
         : []
-      : hasActiveProject
+      : showProjectNavigation
         ? devNav
         : devNav.slice(0, 1);
   const saved =
@@ -118,7 +125,7 @@ export function BriefShell({
           <a className="brand" href="#welcome">
             <span className="mark">BF</span>BriefForgeX
           </a>
-          {!welcome && hasActiveProject && (
+          {!welcome && showProjectNavigation && (
             <div className="project-switch">
               <button
                 onClick={() => setMenu((v) => !v)}
@@ -171,7 +178,7 @@ export function BriefShell({
                   <Code2 size={16} /> <span>Developer Studio</span>
                 </button>
               </div>
-              {hasActiveProject && (
+              {showProjectNavigation && (
                 <button
                   className="header-questions"
                   onClick={() => onNavigate("questions")}
@@ -209,6 +216,7 @@ export function BriefShell({
             onClick={onMenu}
           />
           <nav
+            key={intake ? "intake" : "workspace"}
             className={`sidebar approved-sidebar ${mobileOpen ? "open" : ""}`}
             aria-label="Workspace navigation"
           >
@@ -217,6 +225,7 @@ export function BriefShell({
                 <button
                   type="button"
                   className="btn primary new-project-button"
+                  aria-current={intake ? "page" : undefined}
                   onClick={() => onNavigate("intake")}
                 >
                   <Plus size={18} /> New project
@@ -230,6 +239,26 @@ export function BriefShell({
                     <FolderOpen size={18} />
                   </span>{" "}
                   My projects
+                </button>
+              </div>
+            )}
+            {intake && hasActiveProject && (
+              <div className="panel sidebar-card intake-resume">
+                <button
+                  type="button"
+                  className="navitem intake-resume-button"
+                  onClick={() =>
+                    onNavigate(
+                      project.role === "client" ? "brief" : "technical",
+                    )
+                  }
+                  title={project.title}
+                >
+                  <ArrowLeft size={18} aria-hidden="true" />
+                  <span>
+                    <strong>Back to current project</strong>
+                    <small>{project.title}</small>
+                  </span>
                 </button>
               </div>
             )}
@@ -340,7 +369,7 @@ export function BriefShell({
                     : "Page count not confirmed"}
                 </p>
               </div>
-            ) : hasActiveProject ? (
+            ) : showProjectNavigation ? (
               <div className="panel sidebar-card project-mini">
                 <strong>{project.title || "New project"}</strong>
                 <span className="small muted">
@@ -362,7 +391,7 @@ export function BriefShell({
                   </span>{" "}
                   More tools <ChevronDown size={14} />
                 </summary>
-                {hasActiveProject && (
+                {showProjectNavigation && (
                   <button
                     className={`navitem ${route === "history" ? "active" : ""}`}
                     onClick={() => onNavigate("history")}

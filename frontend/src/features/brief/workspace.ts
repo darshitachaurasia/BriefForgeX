@@ -5,6 +5,14 @@ export function hasProject(project: BriefProject): boolean {
   return Boolean(project.title.trim() && project.raw.trim());
 }
 
+/** A new request is a separate context, even when a previous draft is active. */
+export function shouldShowProjectNavigation(
+  route: string,
+  project: BriefProject,
+): boolean {
+  return route !== "intake" && hasProject(project);
+}
+
 export function identifyProject(project: BriefProject): BriefProject {
   return project.localId
     ? project

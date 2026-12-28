@@ -82,8 +82,8 @@
   position: absolute;
   top: 0;
   right: -3px;
-  background: var(--brand-accent);
-  color: var(--charcoal);
+  background: var(--action-orange);
+  color: #fff;
   border-radius: 20px;
   font-size: 11px;
   padding: 0 5px;
@@ -122,8 +122,8 @@
   border-left: 3px solid var(--brand-accent);
 }
 .question-count {
-  background: var(--brand-accent);
-  color: var(--charcoal);
+  background: var(--action-orange);
+  color: #fff;
   font-size: 12px;
   border-radius: 999px;
   padding: 0 7px;
@@ -1286,9 +1286,9 @@
   margin-top: auto;
 }
 .role-choice-action.primary-choice {
-  background: var(--brand-accent);
-  color: var(--charcoal);
-  border-color: var(--brand-accent);
+  background: var(--action-orange);
+  color: #fff;
+  border-color: var(--action-orange);
 }
 .welcome-note {
   display: flex;
@@ -1749,6 +1749,40 @@
   .layout-with-heading .approved-sidebar {
     padding-top: 12px;
     height: calc(100dvh - 64px);
+    max-height: none;
+  }
+}
+
+/* The project request is a focused workspace, not a nested scrolling project menu. */
+.intake-resume-button {
+  width: 100%;
+  align-items: flex-start;
+}
+.intake-resume-button > svg {
+  flex: none;
+  margin-top: 2px;
+}
+.intake-resume-button > span {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.intake-resume-button strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.intake-resume-button small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 450;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 851px) {
+  .layout-with-heading .approved-sidebar {
+    position: static;
+    overflow: visible;
     max-height: none;
   }
 }

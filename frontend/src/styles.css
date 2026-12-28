@@ -3,6 +3,8 @@
   --charcoal: #12110e;
   --cream: #f7f6f2;
   --brand-accent: #ff6124;
+  --action-orange: #c84915;
+  --action-orange-hover: #ae3c10;
   --accent-text: #9c350a;
   --danger: #b42318;
   --bg: #f5f5f3;
@@ -146,12 +148,19 @@ h3 {
   background: var(--faint);
 }
 .btn.primary {
-  background: var(--brand-accent);
-  color: var(--charcoal);
-  border-color: var(--brand-accent);
+  background: var(--action-orange);
+  color: #fff;
+  border-color: var(--action-orange);
 }
 .btn.primary:hover:not(:disabled) {
-  background: #ff783f;
+  background: var(--action-orange-hover);
+  border-color: var(--action-orange-hover);
+  opacity: 1;
+}
+.btn.primary:disabled {
+  background: var(--faint);
+  border-color: var(--border);
+  color: var(--muted);
   opacity: 1;
 }
 .btn.danger {
