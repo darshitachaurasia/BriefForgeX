@@ -133,3 +133,22 @@ describe("ProjectService", () => {
     expect(approved.status).toBe("approved");
   });
 });
+
+it("clears stale approval flags when saving edits", async () => {
+  const service = new ProjectService(new InMemoryProjectRepository());
+  const created = await service.create({
+    title: "Library",
+    originalRequest: "Build a library catalog",
+    summary: "",
+  });
+  const approved = await service.approve(created.id);
+  const edited = await service.sync(created.id, {
+    ...approved,
+    summary: "Catalog and search",
+  });
+  expect(edited).toMatchObject({
+    revision: 2,
+    status: "draft",
+    approved: false,
+  });
+});

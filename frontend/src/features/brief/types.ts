@@ -2,8 +2,15 @@ import type { BriefAnalysis } from "@bfx/shared";
 
 export type Role = "client" | "developer";
 export type Theme = "light" | "dark";
-export type BlockType =
-  "Hero" | "Text" | "Form" | "Features" | "CTA" | "Footer";
+export const blockTypes = [
+  "Hero",
+  "Text",
+  "Form",
+  "Features",
+  "CTA",
+  "Footer",
+] as const;
+export type BlockType = (typeof blockTypes)[number];
 
 export interface Requirement {
   id: string;
@@ -30,6 +37,7 @@ export interface CanvasBlock {
 }
 
 export interface HistoryEntry {
+  revision?: number;
   label: string;
   detail: string;
   time: string;
@@ -58,5 +66,7 @@ export interface BriefProject {
   reviewCheck: boolean;
   designUndo: string[];
   designRedo: string[];
+  manual?: boolean;
+  technicalPlan?: string;
   analysis?: BriefAnalysis | undefined;
 }

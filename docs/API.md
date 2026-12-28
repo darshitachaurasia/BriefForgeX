@@ -107,6 +107,6 @@ Synchronize an existing draft with requirements, clarifications and saved design
 }
 ```
 
-Each synchronization creates a revision snapshot. Approval records the approved revision. IndexedDB is local recovery/cache only and may not be treated as shared project truth.
+Each synchronization creates a new revision snapshot and clears approval even if the payload still carries an approved flag or status. Only the approval endpoint marks the current shared revision approved. Guest studios keep independent local projects in IndexedDB and do not call shared project routes.
 
 Authentication and authorization are deferred. Do not expose these routes publicly until an identity boundary is implemented.

@@ -5,8 +5,15 @@ import type { BriefProvider } from "../integrations/nvidia-nim.js";
 export class BriefAnalysisService {
   constructor(private readonly provider: BriefProvider) {}
 
-  async analyze(input: BriefAnalyzeRequest): Promise<BriefAnalysis> {
-    const result = await this.provider.analyze(input.title, input.request);
+  async analyze(
+    input: BriefAnalyzeRequest,
+    signal?: AbortSignal,
+  ): Promise<BriefAnalysis> {
+    const result = await this.provider.analyze(
+      input.title,
+      input.request,
+      signal,
+    );
     if (result.originalRequest !== input.request) {
       throw new RequestError(
         502,

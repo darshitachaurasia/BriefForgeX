@@ -22,7 +22,14 @@ export class ProjectService {
   }
 
   sync(id: string, input: SyncProject): Promise<SharedProject> {
-    return this.get(id).then(() => this.repository.sync(id, input));
+    return this.get(id).then(() =>
+      this.repository.sync(id, {
+        ...input,
+        approved: false,
+        status:
+          input.status === "approved" ? "draft" : (input.status ?? "draft"),
+      }),
+    );
   }
 
   approve(id: string): Promise<SharedProject> {

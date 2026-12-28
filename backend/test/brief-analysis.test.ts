@@ -131,7 +131,7 @@ describe("NvidiaNimProvider", () => {
     const provider = new NvidiaNimProvider({
       apiKey: "test-key",
       baseUrl: "https://integrate.api.nvidia.com/v1",
-      model: "meta/llama-3.3-70b-instruct",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       timeoutMs: 5_000,
     });
     await expect(
@@ -149,7 +149,7 @@ describe("NvidiaNimProvider", () => {
     const provider = new NvidiaNimProvider({
       apiKey: "test-key",
       baseUrl: "https://integrate.api.nvidia.com/v1",
-      model: "meta/llama-3.3-70b-instruct",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       timeoutMs: 5_000,
     });
     await expect(
@@ -171,7 +171,7 @@ describe("NvidiaNimProvider", () => {
     const provider = new NvidiaNimProvider({
       apiKey: "test-key",
       baseUrl: "https://integrate.api.nvidia.com/v1",
-      model: "meta/llama-3.3-70b-instruct",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       timeoutMs: 5_000,
     });
     await expect(
@@ -180,4 +180,92 @@ describe("NvidiaNimProvider", () => {
       code: "AI_INVALID_RESPONSE",
     });
   });
+});
+
+it("reports a retired model separately from provider outages", async () => {
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 410 }));
+  const provider = new NvidiaNimProvider({
+    apiKey: "test",
+    baseUrl: "https://example.org",
+    model: "retired",
+    timeoutMs: 1000,
+  });
+  await expect(
+    provider.analyze("Event website", request),
+  ).rejects.toMatchObject({ code: "AI_MODEL_UNAVAILABLE" });
+});
+it("times out a stalled response body after receiving the headers", async () => {
+  vi.stubGlobal(
+    "fetch",
+    async (_url: string, { signal }: { signal: AbortSignal }) =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            signal.addEventListener("abort", () =>
+              controller.error(signal.reason),
+            );
+          },
+        }),
+      ),
+  );
+  const provider = new NvidiaNimProvider({
+    apiKey: "test",
+    baseUrl: "https://example.org",
+    model: "test",
+    timeoutMs: 30,
+  });
+  await expect(
+    provider.analyze("Event website", request),
+  ).rejects.toMatchObject({ code: "AI_TIMEOUT" });
+});
+
+it("propagates cancellation through analysis to the upstream request", async () => {
+  const abort = new AbortController();
+  vi.stubGlobal(
+    "fetch",
+    async (_url: string, { signal }: { signal: AbortSignal }) => {
+      signal.throwIfAborted();
+      throw new Error("Expected an aborted signal");
+    },
+  );
+  const provider = new NvidiaNimProvider({
+    apiKey: "test",
+    baseUrl: "https://example.org",
+    model: "test",
+    timeoutMs: 1000,
+  });
+  abort.abort();
+  await expect(
+    new BriefAnalysisService(provider).analyze(
+      { title: "Test", request },
+      abort.signal,
+    ),
+  ).rejects.toMatchObject({ code: "AI_CANCELLED" });
+});
+
+it("limits reasoning only for the configured Nemotron model", async () => {
+  const fetchMock = vi.fn<
+    (url: string, init: RequestInit) => Promise<Response>
+  >(async () =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify(validAnalysis()) } }],
+    }),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  for (const model of ["nvidia/nemotron-3.5-lightning-30b-a3b", "custom"]) {
+    const provider = new NvidiaNimProvider({
+      apiKey: "test",
+      baseUrl: "https://example.org",
+      model,
+      timeoutMs: 5000,
+    });
+    await provider.analyze("Event website", request);
+  }
+  expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1].body))).toMatchObject({
+    chat_template_kwargs: { enable_thinking: false },
+    max_tokens: 3000,
+  });
+  expect(
+    JSON.parse(String(fetchMock.mock.calls[1]?.[1].body)),
+  ).not.toHaveProperty("chat_template_kwargs");
 });

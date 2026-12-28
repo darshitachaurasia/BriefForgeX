@@ -8,6 +8,7 @@ Use Node 24 and npm 11 at the project root.
 
 ```powershell
 npm ci
+npm run prisma:generate -w backend
 Copy-Item .env.example .env
 npm run dev
 ```
@@ -22,15 +23,15 @@ Set `NVIDIA_API_KEY` in `.env` to enable `POST /api/v1/briefs/analyze`. The serv
 
 - Base URL: `https://integrate.api.nvidia.com/v1`
 - Endpoint: `POST /chat/completions`
-- Default model: `meta/llama-3.3-70b-instruct`
-- Timeout: `NVIDIA_TIMEOUT_MS` (30 seconds by default)
+- Default model: `nvidia/nemotron-3.5-lightning-30b-a3b`
+- Timeout: `NVIDIA_TIMEOUT_MS` (240 seconds by default)
 
 The model and endpoint are overridable only through server-side environment variables. No NVIDIA credential is exposed to Vite or the browser.
 
 Official provider references:
 
 - <https://docs.api.nvidia.com/nim/reference/llm-apis>
-- <https://docs.api.nvidia.com/nim/reference/meta-llama-3_3-70b-instruct>
+- Check model availability with the configured NVIDIA endpoint’s `GET /models` route.
 
 ## PostgreSQL and local recovery
 
@@ -47,6 +48,16 @@ For a local development database:
 npm run prisma:migrate:dev -w backend
 ```
 
-The frontend uses IndexedDB for autosave and draft recovery. PostgreSQL remains the authoritative shared source; IndexedDB never replaces server synchronization. Authentication and authorization are intentionally deferred.
+### Guest workflow
+
+1. Choose Client Studio or Developer Studio and start a request. Analyze request sends only the title and request to the configured analysis service. Create manually works without an API key.
+2. Edit the summary, add requirements with exact source quotes, and maintain the deliverables checklist. In Developer Studio add questions and save implementation notes. Switch to Client Studio to answer questions.
+3. Click or drag sections onto the canvas. Apply property changes, reorder sections and use undo or redo. Preview desktop and mobile layouts.
+4. Answer all questions, complete the checklist, keep at least one design section and confirm scope as the client. Saved scope edits reopen approval and developer review. Role, theme, selection and preview changes preserve approval.
+5. Inspect revision history, copy Markdown, download Markdown or JSON, or print the handoff. Drafts are labelled before approval.
+
+Zustand holds the active editor state. IndexedDB stores projects and unfinished intake in the current browser. Start a new request to create another project and use Projects to reopen older ones. If local storage is unavailable, export before leaving. Studio roles are workspace views, not verified identities. Guest projects never sync to PostgreSQL.
+
+The optional PostgreSQL API is separate. Authentication and authorization are deferred. Keep project endpoints private until identity and access checks exist.
 
 Work from a dedicated repository root. Avoid staging files from a parent home directory. See [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [decisions](docs/DECISIONS.md) and [contributor rules](AGENTS.md).

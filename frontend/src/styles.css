@@ -1254,3 +1254,45 @@ h3 {
   justify-content: center;
   white-space: nowrap;
 }
+
+.main :is(.req, .source, .pageblock, .q-card, .event, .panel-body, .heading) {
+  overflow-wrap: anywhere;
+}
+@media print {
+  .main .overview-grid {
+    display: block;
+  }
+  .main .overview-grid:has(article) > aside,
+  .crumb,
+  .heading:has(+ .overview-grid article) {
+    display: none;
+  }
+  .main article.panel {
+    break-inside: auto;
+    overflow: visible;
+  }
+  .main .req {
+    break-inside: avoid;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar .pill {
+    display: none;
+  }
+  .topbar:has(.rolepick) .brand-name {
+    display: none;
+  }
+  .topbar {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .main,
+  .welcome {
+    padding-bottom: 78px;
+  }
+}
+.project-mini,
+.project-row {
+  overflow-wrap: anywhere;
+}

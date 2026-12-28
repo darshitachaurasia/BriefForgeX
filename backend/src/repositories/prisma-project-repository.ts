@@ -81,25 +81,17 @@ export class PrismaProjectRepository implements ProjectRepository {
 
   async sync(id: string, input: SyncProject): Promise<SharedProject> {
     await this.prisma.$transaction(async (tx) => {
-      const current = await tx.project.findUnique({
-        where: { id },
-        select: { revision: true },
-      });
-      if (!current) throw new Error("Project not found");
-      const nextRevision = input.approved
-        ? current.revision
-        : current.revision + 1;
-
-      await tx.project.update({
+      const { revision: nextRevision } = await tx.project.update({
         where: { id },
         data: {
           title: input.title,
           originalRequest: input.originalRequest,
           summary: input.summary,
           status: input.status ?? "draft",
-          approved: input.approved ?? false,
-          revision: nextRevision,
+          approved: false,
+          revision: { increment: 1 },
         },
+        select: { revision: true },
       });
 
       await tx.requirement.deleteMany({ where: { projectId: id } });
@@ -176,7 +168,7 @@ export class PrismaProjectRepository implements ProjectRepository {
       });
       if (!current) throw new Error("Project not found");
       await tx.project.update({
-        where: { id },
+        where: { id, revision: current.revision },
         data: { approved: true, status: "approved" },
       });
       await tx.approval.upsert({

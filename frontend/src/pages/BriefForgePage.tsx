@@ -1,3 +1,4 @@
+import { Button } from "@/components/common/BriefPrimitives";
 import { useEffect, useState } from "react";
 import { BriefShell } from "@/components/layout/BriefShell";
 import {
@@ -39,6 +40,7 @@ function currentRoute() {
 export function BriefForgePage() {
   const controller = useBriefProject();
   const syncStatus = useBriefStore((state) => state.syncStatus);
+  const hydrated = useBriefStore((state) => state.hydrated);
   const [route, setRoute] = useState(currentRoute);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -65,9 +67,21 @@ export function BriefForgePage() {
     }
   }
 
+  if (!hydrated)
+    return (
+      <div className="loading" role="status">
+        Loading local draft…
+      </div>
+    );
   const screenProps = { controller, navigate };
   let content;
-  switch (route) {
+  const needsProject = ![
+    "welcome",
+    "architecture",
+    "projects",
+    "intake",
+  ].includes(route);
+  switch (needsProject && !controller.project.analysis ? "intake" : route) {
     case "projects":
       content = <BriefProjects {...screenProps} />;
       break;
@@ -123,7 +137,11 @@ export function BriefForgePage() {
           <div className="loading">
             <span className="spinner" />
             <h2>Analyzing request</h2>
-            <p className="muted">Running the simulated extraction…</p>
+            <p className="muted">
+              Analysis can take a few minutes. You can cancel and continue
+              manually.
+            </p>
+            <Button onClick={controller.cancelAnalysis}>Cancel analysis</Button>
           </div>
         ) : (
           content
@@ -135,18 +153,28 @@ export function BriefForgePage() {
         </div>
       )}
       <div
-        className="pill"
-        style={{ position: "fixed", left: 24, bottom: 24, zIndex: 25 }}
+        className="pill no-print"
+        style={{
+          position: "fixed",
+          left: 24,
+          bottom: 24,
+          zIndex: 25,
+          pointerEvents: "none",
+        }}
         role="status"
         aria-live="polite"
       >
-        {syncStatus === "synced"
-          ? "Shared data synced"
-          : syncStatus === "offline"
-            ? "Local draft only"
-            : syncStatus === "recovered"
-              ? "Draft recovered locally"
-              : "Local draft saving"}
+        {syncStatus === "offline"
+          ? "Local draft storage unavailable"
+          : syncStatus === "recovered"
+            ? "Draft recovered locally"
+            : syncStatus === "saved"
+              ? "Draft saved locally"
+              : syncStatus === "saving"
+                ? "Saving local draft…"
+                : hydrated
+                  ? "Guest draft"
+                  : "Loading local draft…"}
       </div>
     </>
   );

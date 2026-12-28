@@ -1,9 +1,14 @@
+import { defaultNvidiaModel } from "../config/environment.js";
 import type { BriefAnalysis } from "@bfx/shared";
 import { BriefAnalysisSchema } from "@bfx/shared";
 import { RequestError } from "../errors/request-error.js";
 
 export interface BriefProvider {
-  analyze(title: string, request: string): Promise<BriefAnalysis>;
+  analyze(
+    title: string,
+    request: string,
+    clientSignal?: AbortSignal,
+  ): Promise<BriefAnalysis>;
 }
 
 export interface NvidiaNimConfig {
@@ -22,12 +27,16 @@ interface ChatCompletionResponse {
 export class NvidiaNimProvider implements BriefProvider {
   constructor(private readonly config: NvidiaNimConfig) {}
 
-  async analyze(title: string, request: string): Promise<BriefAnalysis> {
+  async analyze(
+    title: string,
+    request: string,
+    clientSignal?: AbortSignal,
+  ): Promise<BriefAnalysis> {
     if (!this.config.apiKey) {
       throw new RequestError(
         503,
         "AI_NOT_CONFIGURED",
-        "NVIDIA_NIM_API_KEY is not configured",
+        "AI analysis is unavailable. Configure NVIDIA_API_KEY on the server or create a brief manually.",
       );
     }
 
@@ -61,8 +70,10 @@ Supplied project title: ${JSON.stringify(title)}
 Original request: ${JSON.stringify(request)}
 `;
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.config.timeoutMs);
+    const timeout = AbortSignal.timeout(this.config.timeoutMs);
+    const signal = clientSignal
+      ? AbortSignal.any([clientSignal, timeout])
+      : timeout;
 
     let response: Response;
     try {
@@ -85,15 +96,23 @@ Original request: ${JSON.stringify(request)}
               },
               { role: "user", content: prompt },
             ],
+            ...(this.config.model === defaultNvidiaModel
+              ? {
+                  chat_template_kwargs: { enable_thinking: false },
+                  max_tokens: 3000,
+                }
+              : {}),
             temperature: 0,
             response_format: { type: "json_object" },
             stream: false,
           }),
-          signal: controller.signal,
+          signal,
         },
       );
     } catch {
-      if (controller.signal.aborted) {
+      if (clientSignal?.aborted)
+        throw new RequestError(499, "AI_CANCELLED", "Request cancelled");
+      if (signal.aborted) {
         throw new RequestError(
           504,
           "AI_TIMEOUT",
@@ -105,8 +124,6 @@ Original request: ${JSON.stringify(request)}
         "AI_PROVIDER_UNAVAILABLE",
         "NVIDIA NIM could not be reached",
       );
-    } finally {
-      clearTimeout(timeout);
     }
 
     if (response.status === 429) {
@@ -123,6 +140,13 @@ Original request: ${JSON.stringify(request)}
         "NVIDIA NIM authentication failed",
       );
     }
+    if (response.status === 410 || response.status === 404) {
+      throw new RequestError(
+        502,
+        "AI_MODEL_UNAVAILABLE",
+        "The configured NVIDIA model or endpoint is unavailable. Check NVIDIA_MODEL and NVIDIA_API_BASE_URL.",
+      );
+    }
     if (!response.ok) {
       throw new RequestError(
         502,
@@ -135,15 +159,23 @@ Original request: ${JSON.stringify(request)}
     try {
       payload = await response.json();
     } catch {
+      if (clientSignal?.aborted)
+        throw new RequestError(499, "AI_CANCELLED", "Request cancelled");
+      if (signal.aborted)
+        throw new RequestError(
+          504,
+          "AI_TIMEOUT",
+          "NVIDIA NIM request timed out",
+        );
       throw new RequestError(
         502,
         "AI_INVALID_RESPONSE",
         "NVIDIA NIM returned invalid JSON",
       );
     }
-    const content = (payload as ChatCompletionResponse).choices?.[0]?.message
-      ?.content;
-    if (!content) {
+    const content = (payload as ChatCompletionResponse | null)?.choices?.[0]
+      ?.message?.content;
+    if (typeof content !== "string" || !content.trim()) {
       throw new RequestError(
         502,
         "AI_INVALID_RESPONSE",

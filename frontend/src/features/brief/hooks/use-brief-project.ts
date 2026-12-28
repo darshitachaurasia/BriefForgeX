@@ -1,119 +1,33 @@
 import { useEffect, useState } from "react";
-import {
-  createDefaultProject,
-  sampleRequest,
-} from "@/features/brief/mock/project";
-import type {
-  BriefProject,
-  CanvasBlock,
-  DesignSnapshot,
-  Role,
-  Theme,
-} from "@/features/brief/types";
+import { createBrief } from "@/features/brief/utils/project";
+import type { BriefProject, CanvasBlock, Role } from "@/features/brief/types";
 import { analyzeBrief, BriefApiError } from "@/api/briefs";
-import { loadDraft, saveDraft } from "@/utils/indexed-db";
+import { useGuestWorkspace } from "./use-guest-workspace";
+import { BriefAnalyzeRequestSchema } from "@bfx/shared";
 import { useBriefStore } from "@/store/brief-store";
+import {
+  restoreSnapshot,
+  buildBriefMarkdown,
+  commitProjectChange,
+} from "@/features/brief/utils/project-workflow";
 
 export function useBriefProject() {
   const project = useBriefStore((state) => state.project);
-  const hydrated = useBriefStore((state) => state.hydrated);
-  const [busy, setBusy] = useState(false);
+  const intakeDraft = useBriefStore((state) => state.intakeDraft);
+  useGuestWorkspace();
+  const [pending, setPending] = useState<AbortController>();
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
-  const [retryRequest, setRetryRequest] = useState<
-    { title: string; request: string } | undefined
-  >();
-
-  const setProject = useBriefStore.getState().setProject;
+  const setIntakeDraft = useBriefStore.getState().setIntakeDraft;
   const updateProject = useBriefStore.getState().updateProject;
 
   useEffect(() => {
     document.documentElement.dataset.theme = project.theme;
   }, [project.theme]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadDraft<{ project: BriefProject; savedAt: number }>("current-draft")
-      .then((draft) => {
-        if (cancelled) return;
-        if (
-          draft &&
-          !(draft.project.raw === sampleRequest && !draft.project.analysis)
-        ) {
-          setProject(draft.project);
-          useBriefStore.getState().setSyncStatus("recovered");
-        }
-      })
-      .catch(() => {
-        if (!cancelled) useBriefStore.getState().setSyncStatus("offline");
-      })
-      .finally(() => {
-        if (!cancelled) useBriefStore.getState().setHydrated(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [setProject]);
-
-  useEffect(() => {
-    if (!hydrated) return;
-    useBriefStore.getState().setSyncStatus("saving");
-    const timer = window.setTimeout(() => {
-      void saveDraft("current-draft", { project, savedAt: Date.now() })
-        .then(() => useBriefStore.getState().setSyncStatus("saved"))
-        .catch(() => useBriefStore.getState().setSyncStatus("offline"));
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [hydrated, project]);
-
   function showToast(message: string) {
     setToast(message);
     window.setTimeout(() => setToast(""), 2700);
-  }
-
-  function logChange(label: string, detail: string) {
-    updateProject((current) => ({
-      ...current,
-      history: [
-        {
-          label,
-          detail,
-          time: new Date().toLocaleString(undefined, {
-            month: "short",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        },
-        ...current.history,
-      ],
-    }));
-  }
-
-  function revise(label: string, detail: string) {
-    updateProject((current) => {
-      const nextRevision = current.revision + 1;
-      return {
-        ...current,
-        approved: false,
-        reviewCheck: false,
-        planReviewed: false,
-        revision: nextRevision,
-        history: [
-          {
-            label,
-            detail,
-            time: new Date().toLocaleString(undefined, {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          },
-          ...current.history,
-        ],
-      };
-    });
   }
 
   function commitProject(
@@ -121,193 +35,84 @@ export function useBriefProject() {
     detail: string,
     update: (current: BriefProject) => BriefProject,
   ) {
-    updateProject((current) => {
-      const next = update(current);
-      if (next === current) return current;
-      return {
-        ...next,
-        revision: current.revision + 1,
-        approved: false,
-        reviewCheck: false,
-        planReviewed: false,
-        history: [
-          {
-            label,
-            detail,
-            time: new Date().toLocaleString(undefined, {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            }),
-          },
-          ...current.history,
-        ],
-      };
-    });
+    updateProject((current) =>
+      commitProjectChange(current, label, detail, update),
+    );
   }
 
   function setRole(role: Role) {
     useBriefStore.getState().setRole(role);
   }
 
-  function setTheme(theme: Theme) {
-    useBriefStore.getState().setTheme(theme);
-  }
-
   function toggleTheme() {
     useBriefStore.getState().toggleTheme();
   }
 
-  function resetDemo() {
-    const reset = createDefaultProject();
-    setProject(reset);
-  }
-
-  async function analyzeRequest(title: string, raw: string) {
-    const cleanTitle = title.trim();
-    const cleanRaw = raw.trim();
-    if (!cleanTitle || !cleanRaw) {
-      showToast("Enter a project name and request.");
+  async function analyzeRequest(title: string, raw: string, manual = false) {
+    const parsed = BriefAnalyzeRequestSchema.safeParse({ title, request: raw });
+    if (!parsed.success) {
+      showToast(
+        "Use a title of 1–120 characters and a request of 10–20,000 characters.",
+      );
       return false;
     }
-    setBusy(true);
+    const start = useBriefStore.getState().startProject;
     setError("");
-    setRetryRequest({ title: cleanTitle, request: cleanRaw });
+    if (manual) {
+      start(createBrief(parsed.data));
+      return true;
+    }
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 35_000);
+    setPending(controller);
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(250_000),
+    ]);
     try {
-      const analysis = await analyzeBrief(
-        { title: cleanTitle, request: cleanRaw },
-        controller.signal,
-      );
-      updateProject((current) => {
-        const generatedBlocks =
-          analysis.deliverables.length > 0
-            ? analysis.deliverables.map((deliverable, index) => ({
-                id: `d${index + 1}`,
-                type: index === 0 ? ("Hero" as const) : ("Text" as const),
-                title: deliverable,
-                body: "Generated deliverable",
-                button: "",
-              }))
-            : [];
-        return {
-          ...createDefaultProject(),
-          role: current.role,
-          theme: current.theme,
-          title: analysis.projectTitle,
-          raw: analysis.originalRequest,
-          analysis,
-          requirements: analysis.confirmedRequirements.map((item) => ({
-            id: item.id,
-            name: item.name,
-            quote: item.quote,
-            kind: "confirmed" as const,
-          })),
-          questions: analysis.clarificationQuestions.map((item) => ({
-            id: item.id,
-            name: item.question,
-            source: item.sourceQuote || "Missing from request",
-            answer: "",
-            example: "",
-            why: item.reason,
-          })),
-          blocks: generatedBlocks,
-          deliverablesCompleted: [],
-          selected: generatedBlocks[0]?.id || "",
-          revision: current.revision + 1,
-          approved: false,
-          reviewCheck: false,
-          history: [
-            {
-              label: "AI brief generated",
-              detail: `${analysis.confirmedRequirements.length} confirmed facts and ${analysis.clarificationQuestions.length} clarification questions`,
-              time: "Just now",
-            },
-            ...current.history,
-          ],
-        };
-      });
+      const analysis = await analyzeBrief(parsed.data, signal);
+      if (controller.signal.aborted) return false;
+      start(createBrief(parsed.data, analysis));
       showToast("Brief generated");
       return true;
     } catch (caught) {
+      if (controller.signal.aborted) {
+        showToast("Analysis cancelled");
+        return false;
+      }
       const message =
         caught instanceof BriefApiError
           ? caught.message
-          : controller.signal.aborted
+          : signal.aborted
             ? "Brief analysis timed out"
             : "Could not reach the brief service";
       setError(message);
       showToast(message);
       return false;
     } finally {
-      window.clearTimeout(timeout);
-      setBusy(false);
+      setPending(undefined);
     }
   }
 
-  function rememberDesign() {
-    updateProject((current) => {
-      const snapshot: DesignSnapshot = {
-        blocks: current.blocks,
-        selected: current.selected,
-      };
-      return {
-        ...current,
-        designUndo: [...current.designUndo, JSON.stringify(snapshot)].slice(
-          -25,
-        ),
-        designRedo: [],
-      };
-    });
-  }
-
   function restoreDesign(direction: "undo" | "redo") {
-    updateProject((current) => {
-      const source =
-        direction === "undo" ? current.designUndo : current.designRedo;
-      if (!source.length) return current;
-      const lastSnapshot = source.at(-1);
-      if (!lastSnapshot) return current;
-      const snapshot = JSON.parse(lastSnapshot) as DesignSnapshot;
-      const currentSnapshot: DesignSnapshot = {
-        blocks: current.blocks,
-        selected: current.selected,
-      };
-      return {
-        ...current,
-        blocks: snapshot.blocks,
-        selected: snapshot.selected,
-        approved: false,
-        reviewCheck: false,
-        planReviewed: false,
-        revision: current.revision + 1,
-        designUndo:
-          direction === "undo"
-            ? current.designUndo.slice(0, -1)
-            : [...current.designUndo, JSON.stringify(currentSnapshot)],
-        designRedo:
-          direction === "redo"
-            ? current.designRedo.slice(0, -1)
-            : [...current.designRedo, JSON.stringify(currentSnapshot)],
-      };
-    });
+    commitProject(
+      direction === "undo" ? "Design undo" : "Design redo",
+      "Restored a previous canvas arrangement",
+      (current) => restoreSnapshot(current, direction),
+    );
   }
 
-  function addBlock(type: CanvasBlock["type"]) {
-    rememberDesign();
+  function addBlock(type: CanvasBlock["type"], before: string | null = null) {
     commitProject(
       "Design block added",
       `${type} added to the page`,
       (current) => {
         const templates: Record<CanvasBlock["type"], [string, string, string]> =
           {
-            Hero: ["Your event starts here", "Event website", "Register"],
-            Text: ["About the event", "Add a short description.", ""],
-            Form: ["Registration form", "Fields to confirm", ""],
+            Hero: [current.title, "", "Learn more"],
+            Text: ["About", "Add a short description.", ""],
+            Form: ["Contact form", "Fields to confirm", ""],
             Features: ["Highlights", "Add key features or benefits.", ""],
-            CTA: ["Join us", "Add a call to action.", ""],
+            CTA: ["Get started", "Add a call to action.", "Learn more"],
             Footer: ["Contact us", "Add contact information.", ""],
           };
         const [title, body, button] = templates[type];
@@ -320,7 +125,13 @@ export function useBriefProject() {
         };
         return {
           ...current,
-          blocks: [...current.blocks, block],
+          blocks: current.blocks.toSpliced(
+            before
+              ? current.blocks.findIndex((item) => item.id === before)
+              : current.blocks.length,
+            0,
+            block,
+          ),
           selected: block.id,
         };
       },
@@ -329,23 +140,32 @@ export function useBriefProject() {
   }
 
   function moveBlock(offset: number) {
-    commitProject("Design reordered", "Moved selected section", (current) => {
-      const index = current.blocks.findIndex(
-        (block) => block.id === current.selected,
-      );
-      const target = index + offset;
-      if (index < 0 || target < 0 || target >= current.blocks.length) {
-        return current;
-      }
+    const index = project.blocks.findIndex(
+      (block) => block.id === project.selected,
+    );
+    const target = project.blocks[index + offset];
+    if (index >= 0 && target) moveBlockTo(project.selected, target.id);
+  }
+
+  function moveBlockTo(id: string, targetId: string | null) {
+    const from = project.blocks.findIndex((block) => block.id === id);
+    const target = targetId
+      ? project.blocks.findIndex((block) => block.id === targetId)
+      : project.blocks.length;
+    if (
+      from < 0 ||
+      target < 0 ||
+      from === target ||
+      (targetId === null && from === project.blocks.length - 1)
+    )
+      return;
+
+    commitProject("Design reordered", "Moved a canvas section", (current) => {
       const blocks = [...current.blocks];
-      const sourceBlock = blocks[index];
-      const targetBlock = blocks[target];
-      if (!sourceBlock || !targetBlock) return current;
-      [blocks[index], blocks[target]] = [targetBlock, sourceBlock];
-      return {
-        ...current,
-        blocks,
-      };
+      const [moved] = blocks.splice(from, 1);
+      if (!moved) return current;
+      blocks.splice(target, 0, moved);
+      return { ...current, blocks, selected: id };
     });
   }
 
@@ -358,12 +178,22 @@ export function useBriefProject() {
               originalRequest: project.raw,
               revision: project.revision,
               approved: project.approved,
-              analysis: project.analysis,
+              analysis: project.analysis
+                ? {
+                    ...project.analysis,
+                    confirmedRequirements: project.requirements.map(
+                      ({ id, name, quote }) => ({ id, name, quote }),
+                    ),
+                  }
+                : undefined,
               requirements: project.requirements,
               questions: project.questions,
               deliverablesCompleted: project.deliverablesCompleted,
               blocks: project.blocks,
               technicalReview: project.planReviewed,
+              technicalPlan: project.technicalPlan,
+              history: project.history,
+              origin: project.manual ? "manual" : "ai",
             },
             null,
             2,
@@ -390,102 +220,31 @@ export function useBriefProject() {
     }
   }
 
-  function retryAnalysis() {
-    if (!retryRequest) return Promise.resolve(false);
-    return analyzeRequest(retryRequest.title, retryRequest.request);
-  }
-
   return {
     project,
-    busy,
+    intakeDraft,
+    busy: Boolean(pending),
+    cancelAnalysis: () => pending?.abort(),
     toast,
-    setProject,
+    setIntakeDraft,
     updateProject,
     showToast,
-    logChange,
-    revise,
     commitProject,
     setRole,
-    setTheme,
     toggleTheme,
-    resetDemo,
     analyzeRequest,
-    rememberDesign,
     restoreDesign,
     addBlock,
     moveBlock,
+    moveBlockTo,
     download,
     copyBriefMarkdown,
     error,
-    retryAnalysis,
   };
 }
 
-function buildBriefMarkdown(project: BriefProject): string {
-  const analysis = project.analysis;
-  const lines = [
-    `# ${project.title || "Untitled project"}`,
-    "",
-    `Revision ${project.revision} · ${project.approved ? "Approved" : "Draft"}`,
-    "",
-    "## Original request",
-    project.raw || "No request entered.",
-    "",
-    "## Summary",
-    analysis?.summary || "No AI-generated summary yet.",
-    "",
-    "## Confirmed requirements",
-    ...(project.requirements.length
-      ? project.requirements.map(
-          (item) => `- ${item.name} (source: "${item.quote}")`,
-        )
-      : ["- None confirmed"]),
-    "",
-    "## Ambiguous statements",
-    ...(analysis?.ambiguousStatements.length
-      ? analysis.ambiguousStatements.map(
-          (item) =>
-            `- ${item.statement} (source: "${item.quote}") — ${item.reason}`,
-        )
-      : ["- None identified"]),
-    "",
-    "## Missing decisions",
-    ...(analysis?.missingDecisions.length
-      ? analysis.missingDecisions.map(
-          (item) => `- ${item.decision} — ${item.whyItMatters}`,
-        )
-      : ["- None identified"]),
-    "",
-    "## Deliverables checklist",
-    ...(analysis?.deliverables.length
-      ? analysis.deliverables.map(
-          (item) =>
-            `- [${project.deliverablesCompleted.includes(item) ? "x" : " "}] ${item}`,
-        )
-      : ["- None identified"]),
-    "",
-    "## Inferred information",
-    ...(analysis?.inferredInformation.length
-      ? analysis.inferredInformation.map(
-          (item) => `- ${item.statement} — ${item.rationale}`,
-        )
-      : ["- None identified"]),
-    "",
-    "## Clarification questions and responses",
-    ...(project.questions.length
-      ? project.questions.map(
-          (item) =>
-            `- ${item.name} — ${item.answer || "Unanswered"}${item.source && item.source !== "Missing from request" ? ` (source: "${item.source}")` : ""}`,
-        )
-      : ["- None"]),
-    "",
-    "## Visual design",
-    ...(project.blocks.length
-      ? project.blocks.map(
-          (block) =>
-            `- ${block.type}: ${block.title}${block.body ? ` — ${block.body}` : ""}`,
-        )
-      : ["- No canvas sections"]),
-  ];
-  return lines.join("\n");
+export type BriefController = ReturnType<typeof useBriefProject>;
+export interface BriefScreenProps {
+  controller: BriefController;
+  navigate: (route: string) => void;
 }

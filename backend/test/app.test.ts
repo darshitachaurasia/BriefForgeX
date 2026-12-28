@@ -75,3 +75,18 @@ function addressToApi(path: string) {
   if (!address || typeof address === "string") throw new Error("Missing port");
   return `http://127.0.0.1:${address.port}/api/v1/${path}`;
 }
+
+test("blank optional settings allow local guest use", () => {
+  const config = readEnvironment({ NVIDIA_API_KEY: "", DATABASE_URL: " " });
+  expect(config.NVIDIA_API_KEY).toBeUndefined();
+  expect(config.DATABASE_URL).toBeUndefined();
+});
+
+test("uses the working NVIDIA model and allows for queued responses", () => {
+  const config = readEnvironment({});
+  expect(config.NVIDIA_MODEL).toBe("nvidia/nemotron-3.5-lightning-30b-a3b");
+  expect(config.NVIDIA_TIMEOUT_MS).toBe(240_000);
+  expect(readEnvironment({ NVIDIA_TIMEOUT_MS: "5000" }).NVIDIA_TIMEOUT_MS).toBe(
+    5000,
+  );
+});

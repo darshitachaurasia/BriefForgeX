@@ -14,7 +14,7 @@ const names: Record<string, string> = {
   technical: "Technical plan",
   handoff: "Shared brief",
   history: "Revision history",
-  architecture: "Product plan",
+  architecture: "Workspace guide",
 };
 
 const icons: Record<string, string> = {
@@ -53,11 +53,13 @@ export function BriefShell({
   children,
 }: BriefShellProps) {
   const welcome = route === "welcome";
-  const status = project.approved
-    ? "Approved"
-    : project.questions.filter((question) => !question.answer.trim()).length
-      ? "Needs clarification"
-      : "Ready for review";
+  const status = !project.analysis
+    ? "No active brief"
+    : project.approved
+      ? "Approved"
+      : project.questions.filter((question) => !question.answer.trim()).length
+        ? "Needs clarification"
+        : "Ready for review";
 
   function navItem(screen: string) {
     return (
@@ -77,25 +79,27 @@ export function BriefShell({
   const topbar = (
     <header className="topbar">
       <div className="row">
-        <button
-          type="button"
-          className="btn icon mobile-toggle"
-          onClick={onMenu}
-          aria-label="Open menu"
-        >
-          ☰
-        </button>
+        {!welcome && (
+          <button
+            type="button"
+            className="btn icon mobile-toggle"
+            onClick={onMenu}
+            aria-label="Open menu"
+          >
+            ☰
+          </button>
+        )}
         <a className="brand" href="#welcome">
           <span className="mark">BFX</span>
-          BriefForgeX
+          <span className="brand-name">BriefForgeX</span>
         </a>
-        <Pill>Prototype</Pill>
+        <Pill>Guest</Pill>
       </div>
       <div className="navtools">
         {!welcome && (
           <select
             className="rolepick"
-            aria-label="Preview role"
+            aria-label="Studio role"
             value={project.role}
             onChange={(event) =>
               onRoleChange(event.target.value as BriefProject["role"])
@@ -110,7 +114,7 @@ export function BriefShell({
           extraClassName="desktop-only"
           onClick={() => onNavigate("architecture")}
         >
-          Product plan
+          Workspace guide
         </Button>
         <Button small onClick={onToggleTheme}>
           {project.theme === "light" ? "Dark" : "Light"}
@@ -154,6 +158,7 @@ export function BriefShell({
             {project.role === "client" ? (
               <>
                 {navItem("questions")}
+                {navItem("requirements")}
                 {navItem("studio")}
                 {navItem("review")}
               </>
@@ -161,6 +166,8 @@ export function BriefShell({
               <>
                 {navItem("requirements")}
                 {navItem("technical")}
+                {navItem("studio")}
+                {navItem("review")}
                 {navItem("questions")}
               </>
             )}
