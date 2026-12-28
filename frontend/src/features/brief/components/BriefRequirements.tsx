@@ -63,7 +63,7 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
           >
             {project.role === "client"
               ? "Client clarifications"
-              : "Draft technical plan"}
+              : "Project proposal"}
           </Button>
         }
       />

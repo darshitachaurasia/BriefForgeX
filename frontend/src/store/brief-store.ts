@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { archiveActive, identifyProject } from "@/features/brief/workspace";
 import { createDefaultProject } from "@/features/brief/utils/project";
 import type { BriefProject, Role, Theme } from "@/features/brief/types";
 
@@ -9,17 +10,17 @@ export interface IntakeDraft {
   title: string;
   request: string;
 }
-
 interface BriefStore {
-  others: BriefProject[];
-  openProject: (index: number) => void;
-  startProject: (project: BriefProject) => void;
-  project: BriefProject;
   intakeDraft: IntakeDraft;
+  setIntakeDraft: (draft: IntakeDraft) => void;
+  project: BriefProject;
+  archivedProjects: BriefProject[];
   syncStatus: SyncStatus;
   hydrated: boolean;
   setProject: (project: BriefProject) => void;
-  setIntakeDraft: (draft: IntakeDraft) => void;
+  restoreWorkspace: (project: BriefProject, archived: BriefProject[]) => void;
+  startProject: (project: BriefProject) => void;
+  openProject: (id: string) => void;
   updateProject: (updater: (project: BriefProject) => BriefProject) => void;
   setHydrated: (hydrated: boolean) => void;
   setRole: (role: Role) => void;
@@ -31,32 +32,51 @@ interface BriefStore {
 }
 
 export const useBriefStore = create<BriefStore>((set) => ({
-  project: createDefaultProject(),
-  others: [],
-  openProject: (index) =>
-    set(({ project, others }) => {
-      const next = others[index];
-      if (!next) return {};
-      return {
-        project: { ...next, role: project.role, theme: project.theme },
-        others: [project, ...others.filter((_, i) => i !== index)],
-      };
-    }),
-  startProject: (next) =>
-    set(({ project, others }) => ({
-      project: { ...next, role: project.role, theme: project.theme },
-      others: project.raw ? [project, ...others] : others,
-      intakeDraft: { title: "", request: "" },
-    })),
+  project: identifyProject(createDefaultProject()),
+  archivedProjects: [],
   intakeDraft: { title: "", request: "" },
+  setIntakeDraft: (intakeDraft) => set({ intakeDraft }),
   syncStatus: "idle",
   hydrated: false,
-  setProject: (project) => set({ project }),
-  setIntakeDraft: (intakeDraft) => set({ intakeDraft }),
+  setProject: (project) => set({ project: identifyProject(project) }),
+  restoreWorkspace: (project, archived) =>
+    set({
+      project: identifyProject(project),
+      archivedProjects: archived.map(identifyProject),
+    }),
+  startProject: (project) =>
+    set((state) => ({
+      project: identifyProject({
+        ...project,
+        role: state.project.role,
+        roleChosen: true,
+        theme: state.project.theme,
+      }),
+      intakeDraft: { title: "", request: "" },
+      archivedProjects: archiveActive(state.project, state.archivedProjects),
+    })),
+  openProject: (id) =>
+    set((state) => {
+      if (state.project.localId === id) return state;
+      const chosen = state.archivedProjects.find((item) => item.localId === id);
+      if (!chosen) return state;
+      return {
+        project: {
+          ...chosen,
+          role: state.project.role,
+          theme: state.project.theme,
+        },
+        archivedProjects: archiveActive(
+          state.project,
+          state.archivedProjects.filter((item) => item.localId !== id),
+        ),
+      };
+    }),
   updateProject: (updater) =>
     set((state) => ({ project: updater(state.project) })),
   setHydrated: (hydrated) => set({ hydrated }),
-  setRole: (role) => set((state) => ({ project: { ...state.project, role } })),
+  setRole: (role) =>
+    set((state) => ({ project: { ...state.project, role, roleChosen: true } })),
   setTheme: (theme) =>
     set((state) => ({ project: { ...state.project, theme } })),
   toggleTheme: () =>

@@ -1,6 +1,6 @@
 # BriefForgeX
 
-BuildX visual design editor for clients who want to customize templates by dragging and dropping elements. This checkout contains the migrated BuildX-style BriefForgeX UI and a server-side AI brief analysis foundation.
+BriefForgeX turns a natural-language request into a reviewable brief, editable visual design and developer proposal. Client Studio and Developer Studio share one guest workspace in the current browser.
 
 ## Local development
 
@@ -33,31 +33,22 @@ Official provider references:
 - <https://docs.api.nvidia.com/nim/reference/llm-apis>
 - Check model availability with the configured NVIDIA endpoint’s `GET /models` route.
 
+The server retains the submitted title and request, checks the response schema and verifies each evidence quote against the request. Review generated interpretations before approving. On network, timeout or validation errors, use **Retry** or **Create manually**. Manual drafts use your request without contacting NVIDIA.
+
 ## PostgreSQL and local recovery
 
-Set `DATABASE_URL` to a PostgreSQL connection string. Generate the Prisma client and deploy migrations:
-
-```powershell
-npm run prisma:generate -w backend
-npm run prisma:migrate:deploy -w backend
-```
-
-For a local development database:
-
-```powershell
-npm run prisma:migrate:dev -w backend
-```
+No database or login is required. Project routes remain unregistered even with DATABASE_URL configured. Prisma models, migrations, repository and service tests are retained for future authorized sharing. Do not run migrations for a guest demo.
 
 ### Guest workflow
 
-1. Choose Client Studio or Developer Studio and start a request. Analyze request sends only the title and request to the configured analysis service. Create manually works without an API key.
-2. Edit the summary, add requirements with exact source quotes, and maintain the deliverables checklist. In Developer Studio add questions and save implementation notes. Switch to Client Studio to answer questions.
-3. Click or drag sections onto the canvas. Apply property changes, reorder sections and use undo or redo. Preview desktop and mobile layouts.
-4. Answer all questions, complete the checklist, keep at least one design section and confirm scope as the client. Saved scope edits reopen approval and developer review. Role, theme, selection and preview changes preserve approval.
-5. Inspect revision history, copy Markdown, download Markdown or JSON, or print the handoff. Drafts are labelled before approval.
+1. Choose Client Studio and start a new project. Generate project brief sends the title and request to the configured analysis service. Create manually works without an API key.
+2. Use **Copy complete brief** immediately for Markdown. Save title, summary, requirement and analysis note edits. Quotes remain attached to the original request. Answer questions and complete the deliverables checklist.
+3. In Page scope, enter client details and confirm the proposed pages. In Design, drag sections by their handles, edit text inline or use Block properties. Undo and redo span pages.
+4. In Review & export, approve the scope to send it to Incoming projects on this device. Switch to Developer Studio to inspect the read-only design, edit requirements, ask questions and document the implementation plan, API endpoints, data models and acceptance criteria. Save the plan before navigating away. Scope edits require renewed client approval and return any previous proposal to draft.
+5. Fill in the project proposal, including milestones and terms, then share it. In Client Studio, open Developer proposal to request changes or accept. Use the handoff to print or download the revision. Markdown includes every page, and structured JSON also includes client details. Review the file before sharing it.
 
 Zustand holds the active editor state. IndexedDB stores projects and unfinished intake in the current browser. Start a new request to create another project and use Projects to reopen older ones. If local storage is unavailable, export before leaving. Studio roles are workspace views, not verified identities. Guest projects never sync to PostgreSQL.
 
-The optional PostgreSQL API is separate. Authentication and authorization are deferred. Keep project endpoints private until identity and access checks exist.
+For a recovery check, reload, reopen the first project and compare the saved answers and exported plan. Change the summary after acceptance and verify that approval clears and the proposal returns to draft. Acceptance records a local status only. Cross-device collaboration, legal signatures, payments and Adaptation AI are outside this release.
 
 Work from a dedicated repository root. Avoid staging files from a parent home directory. See [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [decisions](docs/DECISIONS.md) and [contributor rules](AGENTS.md).

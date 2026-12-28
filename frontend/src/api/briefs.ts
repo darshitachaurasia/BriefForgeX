@@ -25,9 +25,17 @@ export async function analyzeBrief(
     body: JSON.stringify(input),
     signal,
   });
-  const body = (await response.json()) as ApiResponse<BriefAnalysis>;
+  const body = (await response
+    .json()
+    .catch(() => null)) as ApiResponse<BriefAnalysis> | null;
+  if (!body || typeof body !== "object")
+    throw new BriefApiError("INVALID_RESPONSE", "Invalid brief response");
   if (!response.ok) {
-    if ("error" in body) {
+    if (
+      "error" in body &&
+      typeof body.error?.code === "string" &&
+      typeof body.error.message === "string"
+    ) {
       throw new BriefApiError(body.error.code, body.error.message);
     }
     throw new BriefApiError("API_ERROR", "Brief analysis failed");

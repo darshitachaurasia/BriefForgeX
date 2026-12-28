@@ -93,10 +93,11 @@ export function BriefHandoff({ controller, navigate }: BriefScreenProps) {
           </div>
           <div className="card stack">
             <h2>Technical handoff</h2>
+            <Button onClick={() => navigate("agreement")}>View proposal</Button>
             <Pill kind={project.planReviewed ? "done" : ""}>
               {project.planReviewed ? "Developer reviewed" : "Review pending"}
             </Pill>
-            <Button onClick={() => navigate("technical")}>
+            <Button onClick={() => navigate("plan")}>
               View technical plan
             </Button>
           </div>

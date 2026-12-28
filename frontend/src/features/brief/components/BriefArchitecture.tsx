@@ -34,13 +34,13 @@ export function BriefArchitecture({ controller, navigate }: BriefScreenProps) {
           <div className="panel-body grid2">
             <div className="stack">
               <div className="swatches">
-                <div className="swatch cream">Cream #F3EFE5</div>
-                <div className="swatch navy">Navy #142139</div>
-                <div className="swatch red">Red #D51D2A</div>
+                <div className="swatch cream">Cream #F7F6F2</div>
+                <div className="swatch charcoal">Charcoal #12110E</div>
+                <div className="swatch orange">Orange #FF6124</div>
               </div>
               <p className="small muted">
-                Cream and dark navy are the primary surfaces and text. Red is
-                reserved for missing details, selection or blocking actions.
+                Cream and charcoal frame the workspace. Orange highlights
+                actions and selections.
               </p>
             </div>
             <div className="stack">
@@ -64,6 +64,7 @@ export function BriefArchitecture({ controller, navigate }: BriefScreenProps) {
                 "intake",
                 "brief",
                 "questions",
+                "scope",
                 "studio",
                 "review",
               ])}
@@ -77,7 +78,9 @@ export function BriefArchitecture({ controller, navigate }: BriefScreenProps) {
               {routeList([
                 "projects",
                 "requirements",
+                "plan",
                 "technical",
+                "agreement",
                 "handoff",
                 "history",
               ])}

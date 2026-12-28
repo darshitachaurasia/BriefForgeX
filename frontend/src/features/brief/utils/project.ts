@@ -1,3 +1,4 @@
+import { proposePages } from "@/features/editor/studio-model";
 import type { BriefAnalysis, BriefAnalyzeRequest } from "@bfx/shared";
 import type { BriefProject } from "@/features/brief/types";
 
@@ -44,15 +45,8 @@ export function createBrief(
         clarificationQuestions: [],
         deliverables: [],
       };
-  const blocks = [analysis.projectTitle, ...analysis.deliverables].map(
-    (title, index) => ({
-      id: `d${index + 1}`,
-      type: index === 0 ? ("Hero" as const) : ("Text" as const),
-      title,
-      body: "",
-      button: "",
-    }),
-  );
+  const pages = proposePages(analysis);
+  const blocks = pages[0]?.blocks ?? [];
   return {
     ...createDefaultProject(),
     title: input.title,
@@ -73,7 +67,10 @@ export function createBrief(
       why: item.reason,
     })),
     blocks,
-    selected: "d1",
+    designPages: pages,
+    activePageId: pages[0]?.id,
+    pageScopeConfirmed: false,
+    selected: blocks[0]?.id ?? "",
     history: [
       {
         revision: 1,

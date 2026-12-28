@@ -1,3 +1,6 @@
+import { allPages, addPage, switchPage } from "@/features/editor/studio-model";
+import { newProposal } from "@/features/proposal/proposal-model";
+import { createBrief } from "./project";
 import { expect, test } from "vitest";
 import { createDefaultProject } from "@/features/brief/utils/project";
 import type { BriefProject } from "@/features/brief/types";
@@ -12,6 +15,7 @@ import {
 function readyProject(): BriefProject {
   return {
     ...createDefaultProject(),
+    pageScopeConfirmed: true,
     title: "Community event",
     raw: "Build a website with event registration.",
     requirements: [
@@ -207,4 +211,99 @@ test("handoff includes technical notes, canvas actions and history", () => {
   });
   for (const value of ["Validate submissions", "Register", "Scope approved"])
     expect(text).toContain(value);
+});
+
+test("approval requires page confirmation and deliverables independently of the visible page", () => {
+  const initial = readyProject();
+  const project = {
+    ...addPage(initial, "Details"),
+    approved: false,
+    reviewCheck: true,
+  };
+  expect(canApproveScope(project)).toBe(false);
+  const confirmed = { ...project, pageScopeConfirmed: true };
+  expect(canApproveScope({ ...confirmed, deliverablesCompleted: [] })).toBe(
+    false,
+  );
+  const approved = approveScope(confirmed);
+  expect(approved).toMatchObject({ approved: true, sentToDeveloper: true });
+  const revised = commitProjectChange(
+    { ...approved, proposal: { ...newProposal(), status: "accepted" } },
+    "Edit",
+    "Summary",
+    (p) => ({ ...p, title: "New name" }),
+  );
+  expect(revised).toMatchObject({
+    approved: false,
+    sentToDeveloper: false,
+    reviewCheck: false,
+    proposal: { status: "draft" },
+  });
+});
+
+test("multi-page snapshots retain inline edits, selection and page confirmation across undo and redo", () => {
+  const start = createBrief({
+    title: "Meetup",
+    request: "Build an event registration website",
+  });
+  const initial = { ...start, pageScopeConfirmed: true };
+  const edited = commitProjectChange(initial, "Edit", "Home", (p) => ({
+    ...p,
+    blocks: p.blocks.map((item) => ({ ...item, title: "Edited home" })),
+  }));
+  const second = switchPage(edited, allPages(edited)[1]!.id);
+  const added = commitProjectChange(second, "Page added", "More", (p) =>
+    addPage(p, "More"),
+  );
+  const restored = commitProjectChange(added, "Undo", "", (p) =>
+    restoreSnapshot(p, "undo"),
+  );
+  expect(restored.activePageId).toBe(second.activePageId);
+  expect(restored.selected).toBe(second.selected);
+  expect(restored.pageScopeConfirmed).toBe(true);
+  expect(allPages(restored)).toEqual(allPages(second));
+  const redo = commitProjectChange(restored, "Redo", "", (p) =>
+    restoreSnapshot(p, "redo"),
+  );
+  expect(redo.pageScopeConfirmed).toBe(false);
+  const md = buildBriefMarkdown({
+    ...redo,
+    proposal: { ...newProposal(), scope: "Launch scope", status: "shared" },
+  });
+  for (const text of [
+    "Edited home",
+    "Event details",
+    "Registration",
+    "More",
+    "Launch scope",
+  ])
+    expect(md).toContain(text);
+});
+
+test("requires explicit page confirmation even for recovered drafts", () => {
+  expect(
+    canApproveScope({ ...readyProject(), pageScopeConfirmed: undefined }),
+  ).toBe(false);
+});
+test("includes technical decisions in handoff and reopens approval on edits", () => {
+  const project = approveScope(readyProject());
+  expect(project.approved).toBe(true);
+  const technicalDetails = {
+    apis: "POST /entries",
+    dataModels: "Entry",
+    acceptanceCriteria: "Reject duplicate entries",
+  };
+  const next = commitProjectChange(
+    { ...project, planReviewed: true },
+    "Plan",
+    "Edited",
+    (current) => ({ ...current, technicalDetails }),
+  );
+  expect(next).toMatchObject({
+    approved: false,
+    planReviewed: false,
+    sentToDeveloper: false,
+  });
+  for (const value of Object.values(technicalDetails))
+    expect(buildBriefMarkdown(next)).toContain(value);
 });

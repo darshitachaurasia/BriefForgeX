@@ -90,3 +90,16 @@ test("uses the working NVIDIA model and allows for queued responses", () => {
     5000,
   );
 });
+
+test.each([
+  ["GET", "projects"],
+  ["POST", "projects"],
+  ["GET", "projects/1"],
+  ["PUT", "projects/1"],
+  ["DELETE", "projects/1"],
+  ["POST", "projects/1/approve"],
+])("keeps %s %s private", async (method, path) => {
+  const response = await fetch(new URL(path, url), { method });
+  expect(response.status).toBe(404);
+  expect(await response.json()).toMatchObject({ error: { code: "NOT_FOUND" } });
+});

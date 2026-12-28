@@ -21,7 +21,7 @@ Unknown routes return 404 NOT_FOUND. JSON parser failures use INVALID_BODY with 
 
 ## POST /api/v1/briefs/analyze
 
-Analyzes a natural-language project request with the server-side NVIDIA NIM integration.
+Accepts a title of 1–120 characters and a natural-language request of 10–20,000 characters after trimming. The server sends these fields to NVIDIA NIM. Manual creation runs entirely in the browser.
 
 ```json
 {
@@ -45,16 +45,36 @@ Success returns HTTP 200:
         "quote": "with registration"
       }
     ],
-    "ambiguousStatements": [],
-    "missingDecisions": [],
+    "ambiguousStatements": [
+      {
+        "id": "a1",
+        "statement": "The deadline is vague",
+        "quote": "quickly",
+        "reason": "No date is given"
+      }
+    ],
+    "missingDecisions": [
+      {
+        "id": "m1",
+        "decision": "Registration fields",
+        "whyItMatters": "Defines the data to collect"
+      }
+    ],
     "deliverables": ["Event website"],
-    "clarificationQuestions": [],
+    "clarificationQuestions": [
+      {
+        "id": "q1",
+        "question": "When should the site launch?",
+        "reason": "Set a deadline",
+        "sourceQuote": "quickly"
+      }
+    ],
     "inferredInformation": []
   }
 }
 ```
 
-The AI response is schema-validated by Zod. `originalRequest` must exactly match the submitted request. Every returned source quote must appear verbatim in that request. Ambiguities are never silently resolved, and inferred information remains separate from confirmed requirements.
+The AI response is schema-validated by Zod. `originalRequest` must exactly match the submitted request. Every returned source quote must appear verbatim in that request. The server supplies the submitted title and original request when omitted by the model and rejects conflicting values. Review interpretations separately from verified quotes. Inferences contain an id, statement and rationale. Guest edits, answers, proposed pages, technical plans, approvals and exports stay in the browser.
 
 Provider failures use stable error codes:
 
@@ -67,46 +87,8 @@ Provider failures use stable error codes:
 - `AI_INVALID_RESPONSE` or `AI_INVALID_SOURCE` (502): output was malformed or evidence could not be verified.
 - `INVALID_BODY` (400): request validation failed.
 
-## Shared project persistence
+- AI_MODEL_UNAVAILABLE (502) indicates an unavailable model or provider endpoint.
 
-PostgreSQL is the authoritative shared data source. When `DATABASE_URL` is configured, the backend exposes:
+## Project persistence
 
-- `GET /api/v1/projects`
-- `POST /api/v1/projects`
-- `GET /api/v1/projects/:id`
-- `PUT /api/v1/projects/:id`
-- `POST /api/v1/projects/:id/approve`
-- `DELETE /api/v1/projects/:id`
-
-Create a project:
-
-```json
-{
-  "title": "Event website",
-  "originalRequest": "Build an event website with registration.",
-  "summary": "Event registration website"
-}
-```
-
-Synchronize an existing draft with requirements, clarifications and saved design state:
-
-```json
-{
-  "title": "Event website",
-  "originalRequest": "Build an event website with registration.",
-  "summary": "Event registration website",
-  "status": "needs_clarification",
-  "approved": false,
-  "requirements": [],
-  "clarifications": [],
-  "design": {
-    "blocks": [],
-    "selected": "",
-    "device": "desktop"
-  }
-}
-```
-
-Each synchronization creates a new revision snapshot and clears approval even if the payload still carries an approved flag or status. Only the approval endpoint marks the current shared revision approved. Guest studios keep independent local projects in IndexedDB and do not call shared project routes.
-
-Authentication and authorization are deferred. Do not expose these routes publicly until an identity boundary is implemented.
+Project collection, item and approval routes under /api/v1/projects return HTTP 404 even when DATABASE_URL is set. No project controller is registered until authentication and ownership checks are available. Browser role selection provides no server authorization.

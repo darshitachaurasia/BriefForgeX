@@ -1,90 +1,89 @@
-import { Button, Pill } from "@/components/common/BriefPrimitives";
 import type { BriefScreenProps } from "../hooks/use-brief-project";
+import {
+  ArrowRight,
+  UsersRound,
+  Code2,
+  FileText,
+  MessageCircle,
+  PanelsTopLeft,
+  ClipboardCheck,
+  ShieldCheck,
+} from "lucide-react";
+import { hasProject } from "@/features/brief/workspace";
 export function BriefWelcome({ controller, navigate }: BriefScreenProps) {
   function enter(role: "client" | "developer") {
     controller.setRole(role);
-    navigate("projects");
+    navigate(
+      role === "client" && !hasProject(controller.project)
+        ? "intake"
+        : "projects",
+    );
   }
   return (
-    <main className="welcome">
-      <div className="eyebrow muted">BriefForgeX / Guest workspace</div>
-      <div className="welcome-grid">
-        <div className="stack gap24">
-          <div>
-            <h1>
-              Make the brief
-              <br />
-              <em>build-ready.</em>
-            </h1>
-            <p className="intro">
-              Turn a vague request into a clear project brief. Clarify what
-              matters, shape the design together and agree on what gets built.
-            </p>
-          </div>
-          <div className="roles">
-            <div className="label muted">Explore your workspace</div>
-            <button className="rolecard" onClick={() => enter("client")}>
-              <span className="role-ico">▧</span>
-              <span className="text">
-                <strong>Client Studio</strong>
-                <br />
-                <span className="small muted">
-                  Submit a request, answer questions and design visually.
-                </span>
-              </span>
-              <span className="strong">›</span>
-            </button>
-            <button className="rolecard" onClick={() => enter("developer")}>
-              <span className="role-ico">⌘</span>
-              <span className="text">
-                <strong>Developer Studio</strong>
-                <br />
-                <span className="small muted">
-                  Inspect evidence, draft technical scope and resolve blockers.
-                </span>
-              </span>
-              <span className="strong">›</span>
-            </button>
-          </div>
-          <div className="row wrap">
-            <span className="small muted">
-              Guest workspace · your draft stays on this device
-            </span>
-            <Button small onClick={() => navigate("intake")}>
-              Start a request
-            </Button>
-          </div>
-        </div>
-        <div className="hero-art">
-          <div className="eyebrow" style={{ opacity: 0.8 }}>
-            Brief workflow
-          </div>
-          <div className="quote-art">
-            “Make each decision clear, traceable and ready to build.”
-          </div>
-          <div className="mini-rule" />
-          <div className="art-row">
-            <div className="art-card">
-              <span className="eyebrow">Confirmed</span>
-              <h2>Requirements stay traceable</h2>
-              <span className="small">Linked to the original request</span>
-            </div>
-            <div className="art-card open-art">
-              <span className="eyebrow accent">Needs clarity</span>
-              <h2>Missing decisions surface</h2>
-              <span className="small">Ask before implementation.</span>
-            </div>
-          </div>
-          <div className="art-card">
-            <div className="row between">
-              <h3>Project brief</h3>
-              <Pill>Draft</Pill>
-            </div>
-            <p className="small">
-              Visual design + technical requirements + client decisions
-            </p>
-          </div>
-        </div>
+    <main className="role-welcome">
+      <header className="welcome-title">
+        <h1>Welcome to BriefForgeX</h1>
+        <p className="muted">
+          From a project idea to a clear, agreed plan. Choose your workspace to
+          get started.
+        </p>
+      </header>
+      <div className="role-cards">
+        <button className="role-choice panel" onClick={() => enter("client")}>
+          <span className="role-choice-icon">
+            <UsersRound size={30} strokeWidth={1.7} />
+          </span>
+          <h2>I'm a client</h2>
+          <p className="muted">
+            Describe what you want to build and shape it before handing it to a
+            developer.
+          </p>
+          <ul className="role-task-list">
+            <li>
+              <FileText size={19} /> Create a project brief
+            </li>
+            <li>
+              <MessageCircle size={19} /> Answer important questions
+            </li>
+            <li>
+              <PanelsTopLeft size={19} /> Edit your website design
+            </li>
+          </ul>
+          <span className="role-choice-action primary-choice">
+            Open Client Studio <ArrowRight size={19} />
+          </span>
+        </button>
+        <button
+          className="role-choice panel"
+          onClick={() => enter("developer")}
+        >
+          <span className="role-choice-icon">
+            <Code2 size={30} strokeWidth={1.7} />
+          </span>
+          <h2>I'm a developer</h2>
+          <p className="muted">
+            Review a client's brief, work through technical details and prepare
+            a proposal.
+          </p>
+          <ul className="role-task-list">
+            <li>
+              <ClipboardCheck size={19} /> Review client requirements
+            </li>
+            <li>
+              <MessageCircle size={19} /> Ask technical questions
+            </li>
+            <li>
+              <FileText size={19} /> Share a plan and estimate
+            </li>
+          </ul>
+          <span className="role-choice-action">
+            Open Developer Studio <ArrowRight size={19} />
+          </span>
+        </button>
+      </div>
+      <div className="welcome-note">
+        <ShieldCheck size={19} /> Guest workspace · your drafts are saved on
+        this device. You can switch roles anytime.
       </div>
     </main>
   );

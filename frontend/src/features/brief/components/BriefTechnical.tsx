@@ -1,3 +1,4 @@
+import { technicalSections } from "../utils/technical-details";
 import { useState } from "react";
 import {
   Button,
@@ -13,7 +14,11 @@ export function BriefTechnical({ controller, navigate }: BriefScreenProps) {
     (question) => !question.answer.trim(),
   ).length;
   const [plan, setPlan] = useState(project.technicalPlan ?? "");
-  const dirty = plan.trim() !== (project.technicalPlan ?? "");
+  const [details, setDetails] = useState(project.technicalDetails ?? {});
+  const sections = technicalSections(project);
+  const dirty =
+    sections.some(({ key, text }) => (details[key] ?? "") !== text) ||
+    plan.trim() !== (project.technicalPlan ?? "");
   const developer = project.role === "developer";
   return (
     <>
@@ -47,13 +52,25 @@ export function BriefTechnical({ controller, navigate }: BriefScreenProps) {
             <p>{project.analysis?.summary}</p>
             <Field label="Technical plan">
               <textarea
-                rows={10}
+                rows={4}
                 readOnly={!developer}
                 placeholder="Describe the approach, data model, interfaces and acceptance tests."
                 value={plan}
                 onChange={(event) => setPlan(event.target.value)}
               />
             </Field>
+            {sections.map(({ key, label }) => (
+              <Field key={key} label={label}>
+                <textarea
+                  rows={3}
+                  readOnly={!developer}
+                  value={details[key] ?? ""}
+                  onChange={(event) =>
+                    setDetails({ ...details, [key]: event.target.value })
+                  }
+                />
+              </Field>
+            ))}
             {developer ? (
               <Button
                 primary
@@ -62,7 +79,11 @@ export function BriefTechnical({ controller, navigate }: BriefScreenProps) {
                   controller.commitProject(
                     "Technical plan updated",
                     "Implementation notes changed",
-                    (current) => ({ ...current, technicalPlan: plan.trim() }),
+                    (current) => ({
+                      ...current,
+                      technicalPlan: plan.trim(),
+                      technicalDetails: details,
+                    }),
                   );
                   controller.showToast("Technical plan saved");
                 }}

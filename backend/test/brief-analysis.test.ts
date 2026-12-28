@@ -269,3 +269,32 @@ it("limits reasoning only for the configured Nemotron model", async () => {
     JSON.parse(String(fetchMock.mock.calls[1]?.[1].body)),
   ).not.toHaveProperty("chat_template_kwargs");
 });
+
+it("keeps long source text locally without requiring model echoes", async () => {
+  const input = {
+    title: "Event website",
+    request: request.padEnd(19999, "x") + ".",
+  };
+  const completion = {
+    ...validAnalysis(),
+    projectTitle: undefined,
+    originalRequest: undefined,
+  };
+  vi.stubGlobal("fetch", async () =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify(completion) } }],
+    }),
+  );
+  const service = new BriefAnalysisService(
+    new NvidiaNimProvider({
+      apiKey: "test",
+      baseUrl: "https://example.org",
+      model: "test",
+      timeoutMs: 1000,
+    }),
+  );
+  expect(await service.analyze(input)).toMatchObject({
+    projectTitle: input.title,
+    originalRequest: input.request,
+  });
+});

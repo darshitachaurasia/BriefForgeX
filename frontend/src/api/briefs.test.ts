@@ -35,3 +35,16 @@ test("maps centralized API errors", async () => {
     ),
   ).rejects.toMatchObject({ code: "AI_RATE_LIMITED", message: "Retry later" });
 });
+
+test.each(["null", "<html>Gateway error</html>", '{"data":{}}'])(
+  "rejects invalid brief envelopes %s",
+  async (body) => {
+    vi.stubGlobal("fetch", async () => new Response(body));
+    await expect(
+      analyzeBrief(
+        { title: "Library", request: "Catalog books for readers" },
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  },
+);

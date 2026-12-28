@@ -1,36 +1,52 @@
+import { useState, useEffect, useRef } from "react";
+import {
+  FileText,
+  MessageCircle,
+  Layers3,
+  ClipboardCheck,
+  FolderOpen,
+  ListChecks,
+  Handshake,
+  Bell,
+  Check,
+  ChevronDown,
+  Menu,
+  Moon,
+  Sun,
+  Plus,
+  UsersRound, Inbox, Monitor, Flag, Scale, FileCheck2,
+  Code2,
+  House,
+  Clock3,
+  Settings2,
+  ArrowLeft,
+} from "lucide-react";
 import type { ReactNode } from "react";
-import { Button, Pill } from "@/components/common/BriefPrimitives";
 import type { BriefProject } from "@/features/brief/types";
+import {
+  hasProject,
+  shouldShowProjectNavigation,
+} from "@/features/brief/workspace";
+import {DesignCanvas} from "@/features/editor/DesignStudio";
+import { allPages } from "@/features/editor/studio-model";
+import type { SyncStatus } from "@/store/brief-store";
 
-const names: Record<string, string> = {
-  welcome: "Welcome",
-  projects: "Projects",
-  intake: "New request",
-  brief: "Brief overview",
-  questions: "Clarifications",
-  studio: "Client Studio",
-  review: "Scope approval",
-  requirements: "Requirements",
-  technical: "Technical plan",
-  handoff: "Shared brief",
-  history: "Revision history",
-  architecture: "Workspace guide",
-};
-
-const icons: Record<string, string> = {
-  projects: "▦",
-  intake: "＋",
-  brief: "▤",
-  questions: "?",
-  studio: "▧",
-  review: "✓",
-  requirements: "☷",
-  technical: "⌘",
-  handoff: "⇩",
-  history: "◷",
-  architecture: "◇",
-};
-
+const clientNav = [
+  ["brief", FileText, "Project brief"],
+  ["questions", MessageCircle, "Client questions"],
+  ["scope", Layers3, "Page scope"],
+  ["studio", Monitor, "Design"],
+  ["review", ClipboardCheck, "Review & export"],
+] as const;
+const devNav = [
+  ["projects", Inbox, "Incoming projects"],
+  ["requirements", ListChecks, "Requirements"],
+  ["studio", Monitor, "Client design"],
+  ["questions", MessageCircle, "Questions"],
+  ["technical", Layers3, "Project proposal"],
+  ["agreement", Handshake, "Agreement"],
+  ["handoff", Flag, "Final handoff"],
+] as const;
 export interface BriefShellProps {
   route: string;
   project: BriefProject;
@@ -39,9 +55,12 @@ export interface BriefShellProps {
   onNavigate: (route: string) => void;
   onToggleTheme: () => void;
   onRoleChange: (role: BriefProject["role"]) => void;
+  onPageChange: (id: string) => void;
+  onAddPage: (name: string) => void;
+  syncStatus: SyncStatus;
   children: ReactNode;
+  pageHeader?: ReactNode;
 }
-
 export function BriefShell({
   route,
   project,
@@ -50,144 +69,374 @@ export function BriefShell({
   onNavigate,
   onToggleTheme,
   onRoleChange,
+  onPageChange,
+  onAddPage,
+  syncStatus,
   children,
+  pageHeader,
 }: BriefShellProps) {
+  const [menu, setMenu] = useState(false);
+  const [newPage, setNewPage] = useState(false);
+  const [pageName, setPageName] = useState("");
   const welcome = route === "welcome";
-  const status = !project.analysis
-    ? "No active brief"
-    : project.approved
-      ? "Approved"
-      : project.questions.filter((question) => !question.answer.trim()).length
-        ? "Needs clarification"
-        : "Ready for review";
-
-  function navItem(screen: string) {
-    return (
-      <button
-        type="button"
-        className={`navitem ${route === screen ? "active" : ""}`}
-        onClick={() => onNavigate(screen)}
-      >
-        <span className="navicon" aria-hidden="true">
-          {icons[screen]}
-        </span>
-        {names[screen]}
-      </button>
-    );
-  }
-
-  const topbar = (
-    <header className="topbar">
-      <div className="row">
-        {!welcome && (
-          <button
-            type="button"
-            className="btn icon mobile-toggle"
-            onClick={onMenu}
-            aria-label="Open menu"
-          >
-            ☰
-          </button>
-        )}
-        <a className="brand" href="#welcome">
-          <span className="mark">BFX</span>
-          <span className="brand-name">BriefForgeX</span>
-        </a>
-        <Pill>Guest</Pill>
-      </div>
-      <div className="navtools">
-        {!welcome && (
-          <select
-            className="rolepick"
-            aria-label="Studio role"
-            value={project.role}
-            onChange={(event) =>
-              onRoleChange(event.target.value as BriefProject["role"])
-            }
-          >
-            <option value="client">Client</option>
-            <option value="developer">Developer</option>
-          </select>
-        )}
-        <Button
-          small
-          extraClassName="desktop-only"
-          onClick={() => onNavigate("architecture")}
-        >
-          Workspace guide
-        </Button>
-        <Button small onClick={onToggleTheme}>
-          {project.theme === "light" ? "Dark" : "Light"}
-        </Button>
-      </div>
-    </header>
-  );
-
-  if (welcome)
-    return (
-      <>
-        {topbar}
-        {children}
-      </>
-    );
-
+  const intake = route === "intake";
+  const open = project.questions.filter((q) => !q.answer.trim()).length;
+  const pages = allPages(project);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = list.current;
+    const active = container?.querySelector<HTMLElement>(".page-item.active");
+    if (
+      !container ||
+      !active ||
+      container.scrollHeight <= container.clientHeight
+    )
+      return;
+    const row = active.getBoundingClientRect(),
+      bounds = container.getBoundingClientRect();
+    if (row.bottom > bounds.bottom)
+      container.scrollTop += row.bottom - bounds.bottom;
+    else if (row.top < bounds.top) container.scrollTop += row.top - bounds.top;
+  }, [project.activePageId, route, newPage]);
+  const hasActiveProject = hasProject(project);
+  const showProjectNavigation = shouldShowProjectNavigation(route, project);
+  const nav = intake
+    ? []
+    : project.role === "client"
+      ? showProjectNavigation
+        ? clientNav
+        : []
+      : showProjectNavigation
+        ? devNav
+        : devNav.slice(0, 1);
+  const saved =
+    syncStatus === "synced"
+      ? "Synced"
+      : syncStatus === "saved"
+        ? "Saved locally"
+        : syncStatus === "offline"
+          ? "Storage unavailable"
+          : syncStatus === "recovered"
+            ? "Recovered locally"
+            : syncStatus === "idle"
+              ? "Guest workspace"
+              : "Saving…";
+  const status = project.approved
+    ? "Approved"
+    : open
+      ? "Needs clarification"
+      : "Draft";
   return (
     <>
-      {topbar}
-      <div className="layout">
-        <div
-          className={`mobile-overlay ${mobileOpen ? "open" : ""}`}
-          onClick={onMenu}
-        />
-        <nav
-          className={`sidebar ${mobileOpen ? "open" : ""}`}
-          aria-label="Workspace navigation"
-        >
-          <div className="side-group">
-            <div className="side-title">Workspace</div>
-            {navItem("projects")}
-            {navItem("intake")}
-            {navItem("brief")}
-          </div>
-          <div className="side-group">
-            <div className="side-title">
-              {project.role === "client"
-                ? "Client journey"
-                : "Developer journey"}
+      <header className="topbar approved-topbar">
+        <div className="row topbar-left">
+          {!welcome && (
+            <button
+              className="btn icon mobile-toggle"
+              onClick={onMenu}
+              aria-label="Open menu"
+            >
+              <Menu size={20} />
+            </button>
+          )}
+          <a className="brand" href="#welcome">
+            <span className="mark">BF</span>BriefForgeX
+          </a>
+          {!welcome && showProjectNavigation && (
+            <div className="project-switch">
+              <button
+                onClick={() => setMenu((v) => !v)}
+                className="project-title-button"
+                aria-expanded={menu}
+              >
+                {project.title || "Your project"} <ChevronDown size={14} />
+              </button>
+              {menu && (
+                <div className="project-dropdown panel">
+                  {[
+                    ["projects", "Projects"],
+                    ["intake", "New request"],
+                    ["history", "Revision history"],
+                    ["architecture", "Product plan"],
+ ["welcome","Change workspace"],
+                  ]
+                    .filter(
+                      ([r]) => r !== "intake" || project.role === "client",
+                    )
+                    .map(([r, label]) => (
+                      <button
+                        key={r}
+                        onClick={() => {
+                          onNavigate(r!);
+                          setMenu(false);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                </div>
+              )}
             </div>
-            {project.role === "client" ? (
-              <>
-                {navItem("questions")}
-                {navItem("requirements")}
-                {navItem("studio")}
-                {navItem("review")}
-              </>
-            ) : (
-              <>
-                {navItem("requirements")}
-                {navItem("technical")}
-                {navItem("studio")}
-                {navItem("review")}
-                {navItem("questions")}
-              </>
+          )}
+        </div>
+        <div className="navtools">
+          {!welcome && (
+            <>
+              <div className="role-toggle" aria-label="Preview studio">
+                <button
+                  className={project.role === "client" ? "active" : ""}
+                  onClick={() => onRoleChange("client")}
+                >
+                  <UsersRound size={16} /> <span>Client Studio</span>
+                </button>
+                <button
+                  className={project.role === "developer" ? "active" : ""}
+                  onClick={() => onRoleChange("developer")}
+                >
+                  <Code2 size={16} /> <span>Developer Studio</span>
+                </button>
+              </div>
+              {showProjectNavigation && (
+                <button
+                  className="header-questions"
+                  onClick={() => onNavigate("questions")}
+                  aria-label={`${open} unanswered questions`}
+                >
+                  <Bell size={20} />
+                  {open > 0 && <span>{open}</span>}
+                </button>
+              )}
+              <span className="header-save" role="status">
+                <Check size={16} /> {saved}
+              </span>
+            </>
+          )}
+          <button
+            className="theme-toggle"
+            onClick={onToggleTheme}
+            aria-label="Toggle color theme"
+          >
+            {project.theme === "light" ? <Moon size={19} /> : <Sun size={19} />}
+          </button>
+        </div>
+      </header>
+      {welcome ? (
+        children
+      ) : (
+        <div
+          className={`layout approved-layout${pageHeader ? " layout-with-heading" : ""}`}
+        >
+          {pageHeader && (
+            <div className="workspace-page-heading">{pageHeader}</div>
+          )}
+          <div
+            className={`mobile-overlay ${mobileOpen ? "open" : ""}`}
+            onClick={onMenu}
+          />
+          <nav
+            key={intake ? "intake" : "workspace"}
+            className={`sidebar approved-sidebar ${mobileOpen ? "open" : ""}`}
+            aria-label="Workspace navigation"
+          >
+            {project.role === "client" && (
+              <div className="panel sidebar-card client-project-nav">
+                <button
+                  type="button"
+                  className="btn primary new-project-button"
+                  aria-current={intake ? "page" : undefined}
+                  onClick={() => onNavigate("intake")}
+                >
+                  <Plus size={18} /> New project
+                </button>
+                <button
+                  type="button"
+                  className={`navitem ${route === "projects" ? "active" : ""}`}
+                  onClick={() => onNavigate("projects")}
+                >
+                  <span className="navicon" aria-hidden="true">
+                    <FolderOpen size={18} />
+                  </span>{" "}
+                  My projects
+                </button>
+              </div>
             )}
-          </div>
-          <div className="side-group">
-            <div className="side-title">Shared</div>
-            {navItem("handoff")}
-            {navItem("history")}
-            {navItem("architecture")}
-          </div>
-          <div className="sidefoot project-mini">
-            <span className="eyebrow muted">Active project</span>
-            <strong>{project.title}</strong>
-            <span className="small muted">
-              Revision {project.revision} · {status}
-            </span>
-          </div>
-        </nav>
-        <main className="main">{children}</main>
-      </div>
+            {intake && hasActiveProject && (
+              <div className="panel sidebar-card intake-resume">
+                <button
+                  type="button"
+                  className="navitem intake-resume-button"
+                  onClick={() =>
+                    onNavigate(
+                      project.role === "client" ? "brief" : "technical",
+                    )
+                  }
+                  title={project.title}
+                >
+                  <ArrowLeft size={18} aria-hidden="true" />
+                  <span>
+                    <strong>Back to current project</strong>
+                    <small>{project.title}</small>
+                  </span>
+                </button>
+              </div>
+            )}
+            {nav.length > 0 && (
+              <div className="panel sidebar-card side-group">
+                {nav.map(([screen, Icon, label]) => (
+                  <button
+                    key={screen}
+                    type="button"
+                    aria-current={route === screen ? "page" : undefined}
+                    className={`navitem ${route === screen ? "active" : ""}`}
+                    onClick={() => onNavigate(screen)}
+                  >
+                    <span className="navicon" aria-hidden="true">
+                      <Icon size={18} strokeWidth={1.8} />
+                    </span>
+                    {label}
+                    {screen === "questions" && open > 0 && (
+                      <span className="question-count">{open}</span>
+                    )}
+                  </button>
+                ))}
+                {project.role === "client" && hasActiveProject && (
+                  <button
+                    className={`navitem ${route === "agreement" ? "active" : ""}`}
+                    onClick={() => onNavigate("agreement")}
+                  >
+                    <span className="navicon" aria-hidden="true">
+                      <Handshake size={18} strokeWidth={1.8} />
+                    </span>{" "}
+                    Developer proposal
+                  </button>
+                )}
+              </div>
+            )}
+            {project.role === "client" && route === "studio" ? (
+              <div className="panel sidebar-card sidebar-pages">
+                <div className="row between">
+                  <strong className="icon-heading"><Layers3 size={18}/> Pages</strong>
+                  <span className="small muted">{pages.length} {project.pageScopeConfirmed?"confirmed":"drafts"}</span>
+                </div>
+                <div className="sidebar-page-list" ref={list}>
+                  {pages.map((page) => (
+                    <button
+                      key={page.id}
+                      className={`page-item ${page.id === (project.activePageId ?? pages[0]?.id) ? "active" : ""}`}
+                      title={page.name}
+                      onClick={() => onPageChange(page.id)}
+                    >
+                      <span className="page-snapshot" aria-hidden="true" inert>
+                      {page.blocks.length>0 && <DesignCanvas title={project.title} blocks={page.blocks.slice(0,2)}/>}
+                      </span>
+                      <strong>{page.name}</strong>
+                    </button>
+                  ))}
+                </div>
+                {newPage ? (
+                  <form
+                    className="sidebar-add-page"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!pageName.trim()) return;
+                      onAddPage(pageName);
+                      setPageName("");
+                      setNewPage(false);
+                    }}
+                  >
+                    <input
+                      autoFocus
+                      aria-label="New page name"
+                      placeholder="Page name"
+                      value={pageName}
+                      maxLength={80}
+                      onChange={(event) => setPageName(event.target.value)}
+                    />
+                    <div className="row">
+                      <button
+                        className="btn sm primary"
+                        type="submit"
+                        disabled={!pageName.trim()}
+                      >
+                        Add page
+                      </button>
+                      <button
+                        className="btn sm"
+                        type="button"
+                        onClick={() => {
+                          setNewPage(false);
+                          setPageName("");
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button className="navitem" onClick={() => setNewPage(true)}>
+                    <Plus size={18} /> Add page
+                  </button>
+                )}
+                <p className="small muted">
+                  {project.pageScopeConfirmed
+                    ? "Page scope confirmed"
+                    : "Page count not confirmed"}
+                </p>
+              </div>
+            ) : showProjectNavigation ? (
+              <div className="panel sidebar-card project-mini">
+               <strong className="project-name" title={project.title}>{project.title || "New project"}</strong>
+               {project.role==="developer"?<>
+               <button className="summary-link" aria-label="Project brief" onClick={()=>onNavigate("brief")}><FileCheck2 size={17}/>{project.sentToDeveloper?"Client brief received":"Client brief draft"}</button>
+               <button className="summary-link" onClick={()=>onNavigate("questions")}><Scale size={17}/>{open} open decisions</button>
+               <button className="summary-link" onClick={()=>onNavigate("plan")}><Code2 size={17}/>Technical plan</button>
+               </>:<span className="small muted">{status} · {open} open decisions</span>}
+              </div>
+            ) : null}
+            {!showProjectNavigation && <div className="panel sidebar-card sidebar-utility">
+              <button className="navitem" onClick={() => onNavigate("welcome")}>
+                <span className="navicon">
+                  <House size={18} />
+                </span>{" "}
+                Change workspace
+              </button>
+              <details className="sidebar-more">
+                <summary className="navitem">
+                  <span className="navicon">
+                    <Settings2 size={18} />
+                  </span>{" "}
+                  More tools <ChevronDown size={14} />
+                </summary>
+                {showProjectNavigation && (
+                  <button
+                    className={`navitem ${route === "history" ? "active" : ""}`}
+                    onClick={() => onNavigate("history")}
+                  >
+                    <span className="navicon">
+                      <Clock3 size={18} />
+                    </span>{" "}
+                    Revision history
+                  </button>
+                )}
+                <button
+                  className={`navitem ${route === "architecture" ? "active" : ""}`}
+                  onClick={() => onNavigate("architecture")}
+                >
+                  <span className="navicon">
+                    <Settings2 size={18} />
+                  </span>{" "}
+                  Product plan
+                </button>
+              </details>
+            </div>}
+          </nav>
+          <main
+            className={`main ${["studio", "technical", "agreement"].includes(route) ? "studio-main" : ""}`}
+          >
+            {children}
+          </main>
+        </div>
+      )}
     </>
   );
 }

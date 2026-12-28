@@ -1,6 +1,6 @@
 export { BriefWelcome } from "./BriefWelcome";
 export { BriefProjects } from "./BriefProjects";
-export { BriefIntake } from "./BriefIntake";
+export { BriefIntake, BriefIntakeHeading } from "./BriefIntake";
 export { BriefOverview } from "./BriefOverview";
 export { BriefQuestions } from "./BriefQuestions";
 export { BriefStudio } from "./BriefStudio";

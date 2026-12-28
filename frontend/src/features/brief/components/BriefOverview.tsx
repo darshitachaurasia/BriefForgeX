@@ -1,3 +1,12 @@
+import { AnalysisNotes } from "./AnalysisNotes";
+import {
+  CheckCircle2,
+  CircleHelp,
+  ClipboardCheck,
+  FileText,
+  PanelsTopLeft,
+  Copy,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   Button,
@@ -33,7 +42,11 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
         description="Your local draft connects the original request, open questions and final decisions."
         actions={
           <>
+            <Button onClick={() => navigate("studio")}>
+              <PanelsTopLeft size={17} /> View design
+            </Button>
             <Button onClick={() => void controller.copyBriefMarkdown()}>
+              <Copy size={16} />
               Copy complete brief
             </Button>
             <Button
@@ -53,28 +66,37 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
       />
       <div className="grid3 metrics">
         <div className="card metric">
-          <span className="label">Source-linked facts</span>
+          <span className="label metric-label">
+            <CheckCircle2 size={18} /> Confirmed facts
+          </span>
           <div className="stat">{project.requirements.length}</div>
           <span className="small muted">From the request</span>
         </div>
         <div className={`card metric ${open ? "open" : ""}`}>
-          <span className="label">Open questions</span>
+          <span className="label metric-label">
+            <CircleHelp size={18} /> Open questions
+          </span>
           <div className="stat">{open}</div>
           <span className="small muted">Need clarification</span>
         </div>
         <div className="card metric">
-          <span className="label">Decisions answered</span>
+          <span className="label metric-label">
+            <ClipboardCheck size={18} /> Decisions answered
+          </span>
           <div className="stat">
             {answered}/{project.questions.length}
           </div>
           <span className="small muted">Client input</span>
         </div>
       </div>
-      <div className="overview-grid" style={{ marginTop: 20 }}>
+      <div className="overview-grid" style={{ marginTop: "var(--gutter)" }}>
         <div className="stack">
           <div className="panel">
             <div className="panel-head">
-              <h2>Confirmed requirements</h2>
+              <h2 className="icon-heading">
+                <CheckCircle2 size={19} />
+                Confirmed requirements
+              </h2>
               <Button small onClick={() => navigate("requirements")}>
                 Edit requirements
               </Button>
@@ -164,41 +186,21 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
               </div>
               <div className="panel">
                 <div className="panel-head">
-                  <h2>Ambiguities and missing decisions</h2>
+                  <h2 className="icon-heading">
+                    <CircleHelp size={19} />
+                    Request analysis
+                  </h2>
                 </div>
                 <div className="panel-body stack">
-                  {!project.analysis.ambiguousStatements.length &&
-                    !project.analysis.missingDecisions.length &&
-                    !project.analysis.inferredInformation.length && (
-                      <p className="small muted">No analysis notes recorded.</p>
-                    )}
-                  {project.analysis.ambiguousStatements.map((item) => (
-                    <div className="req" key={item.id}>
-                      <strong>{item.statement}</strong>
-                      <div className="quote">“{item.quote}”</div>
-                      <p className="small muted">{item.reason}</p>
-                    </div>
-                  ))}
-                  {project.analysis.missingDecisions.map((item) => (
-                    <div className="req" key={item.id}>
-                      <strong>{item.decision}</strong>
-                      <p className="small muted">{item.whyItMatters}</p>
-                    </div>
-                  ))}
-                  {project.analysis.inferredInformation.map((item) => (
-                    <div className="req" key={item.id}>
-                      <Pill>Inferred</Pill>
-                      <strong style={{ display: "block", marginTop: 8 }}>
-                        {item.statement}
-                      </strong>
-                      <p className="small muted">{item.rationale}</p>
-                    </div>
-                  ))}
+                  <AnalysisNotes controller={controller} />
                 </div>
               </div>
               <div className="panel">
                 <div className="panel-head">
-                  <h2>Deliverables</h2>
+                  <h2 className="icon-heading">
+                    <ClipboardCheck size={19} />
+                    Deliverables
+                  </h2>
                 </div>
                 <div className="panel-body stack">
                   <Deliverables controller={controller} />
@@ -210,13 +212,33 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
         <div className="stack">
           <div className="card stack">
             <div className="row between">
-              <h2>Original request</h2>
+              <h2 className="icon-heading">
+                <FileText size={19} />
+                Original request
+              </h2>
               <span className="eyebrow muted">Source</span>
             </div>
             <p className="source">{project.raw}</p>
           </div>
+          {project.questions.length > 0 && (
+            <div className="card stack">
+              <h2>Clarification questions</h2>
+              {project.questions.map((question) => (
+                <div key={question.id}>
+                  <strong>{question.name}</strong>
+                  <p>{question.answer || "Awaiting client response"}</p>
+                </div>
+              ))}
+              <Button onClick={() => navigate("questions")}>
+                View clarifications
+              </Button>
+            </div>
+          )}
           <div className="card stack">
-            <h2>Readiness</h2>
+            <h2 className="icon-heading">
+              <CheckCircle2 size={19} />
+              Readiness
+            </h2>
             <div className="row between">
               <span className="small">Questions answered</span>
               <strong>{percent}%</strong>

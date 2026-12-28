@@ -1,20 +1,45 @@
-import { useState } from "react";
+import type { BriefScreenProps } from "../hooks/use-brief-project";
+import { ArrowRight, MessageCircle, CheckCircle2 } from "lucide-react";
 import {
   Button,
   Field,
   PageHeading,
   Pill,
 } from "@/components/common/BriefPrimitives";
-import type { BriefScreenProps } from "../hooks/use-brief-project";
+import { newId } from "@/features/editor/studio-model";
+import { useState } from "react";
 export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
   const { project } = controller;
+  const [technicalQuestion, setTechnicalQuestion] = useState("");
+  function askQuestion() {
+    const question = technicalQuestion.trim();
+    if (project.role !== "developer" || !question) return;
+    controller.commitProject(
+      "Technical question raised",
+      question,
+      (current) => ({
+        ...current,
+        questions: [
+          ...current.questions,
+          {
+            id: newId(),
+            name: question,
+            source: "Developer question",
+            answer: "",
+            example: "",
+            why: "Technical clarification",
+          },
+        ],
+      }),
+    );
+    setTechnicalQuestion("");
+  }
   const [answers, setAnswers] = useState(
     () =>
       Object.fromEntries(
         project.questions.map((question) => [question.id, question.answer]),
       ) as Record<string, string>,
   );
-  const [newQuestion, setNewQuestion] = useState("");
   const open = project.questions.filter(
     (question) => !question.answer.trim(),
   ).length;
@@ -49,37 +74,12 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
     );
     controller.showToast("Answer saved to local brief");
   }
-  function addQuestion() {
-    const text = newQuestion.trim();
-    if (!text) {
-      controller.showToast("Enter a clarification question first.");
-      return;
-    }
-    const id = `q-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
-    controller.commitProject("Clarification added", text, (current) => ({
-      ...current,
-      questions: [
-        ...current.questions,
-        {
-          id,
-          name: text,
-          source: "Missing from request",
-          answer: "",
-          example: "",
-          why: "Added by the developer for client clarification.",
-        },
-      ],
-    }));
-    setAnswers((current) => ({ ...current, [id]: "" }));
-    setNewQuestion("");
-    controller.showToast("Clarification added");
-  }
   return (
     <>
       <PageHeading
         label="Clarifications"
         title="Resolve the missing details"
-        description="Answer each question in plain language. Saved responses become part of your local brief."
+        description="Answer each question in plain language. Saved responses become part of the shared brief."
         actions={
           <>
             <Button
@@ -90,20 +90,47 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
             >
               {project.role === "client"
                 ? "Continue to design"
-                : "Technical plan"}
+                : "Project proposal"}
             </Button>
           </>
         }
       />
+      {project.role === "developer" && (
+        <section
+          className="panel panel-body stack"
+          style={{ marginBottom: 16 }}
+        >
+          <Field label="Raise a technical question">
+            <textarea
+              value={technicalQuestion}
+              onChange={(e) => setTechnicalQuestion(e.target.value)}
+              maxLength={1000}
+              rows={2}
+            />
+          </Field>
+          <Button
+            primary
+            disabled={!technicalQuestion.trim()}
+            onClick={askQuestion}
+          >
+            Ask client
+          </Button>
+        </section>
+      )}
       <div className="overview-grid">
         <div className="stack">
-          {!project.questions.length && (
-            <div className="card empty">
-              <h2>No clarification questions yet</h2>
-              <p className="small muted">
-                Questions identified by analysis will appear here. Developers
-                can add follow-up questions.
+          {project.questions.length === 0 && (
+            <div className="panel empty-projects">
+              <span className="empty-icon">
+                <CheckCircle2 size={32} />
+              </span>
+              <h2>No open questions</h2>
+              <p className="muted">
+                Review the design and confirm the scope when you're ready.
               </p>
+              <Button primary onClick={() => navigate("studio")}>
+                View design <ArrowRight size={17} />
+              </Button>
             </div>
           )}
           {project.questions.map((question, index) => (
@@ -118,7 +145,8 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
               <div className="small muted">
                 Source:{" "}
                 {question.source === "Not specified in request" ||
-                question.source === "Missing from request"
+                question.source === "Missing from request" ||
+                question.source === "Developer question"
                   ? question.source
                   : `“${question.source}”`}
                 {" · "}
@@ -127,7 +155,7 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
               <Field label="Client answer">
                 <textarea
                   rows={2}
-                  value={answers[question.id] ?? question.answer}
+                  value={answers[question.id] ?? ""}
                   readOnly={project.role !== "client"}
                   placeholder={question.example || "Enter your answer"}
                   onChange={(event) =>
@@ -159,7 +187,9 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
         </div>
         <aside className="stack">
           <div className="card stack">
-            <h2>Clarification progress</h2>
+            <h2 className="icon-heading">
+              <MessageCircle size={19} /> Clarification progress
+            </h2>
             <div className="row between">
               <strong>
                 {done} of {project.questions.length}
@@ -170,20 +200,6 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
               <i style={{ width: `${percent}%` }} />
             </div>
           </div>
-          {project.role === "developer" && (
-            <div className="card stack">
-              <h2>Add a client clarification</h2>
-              <Field label="Question">
-                <textarea
-                  rows={3}
-                  value={newQuestion}
-                  onChange={(event) => setNewQuestion(event.target.value)}
-                  placeholder="Ask a specific question that blocks implementation."
-                />
-              </Field>
-              <Button onClick={addQuestion}>Add question</Button>
-            </div>
-          )}
         </aside>
       </div>
     </>

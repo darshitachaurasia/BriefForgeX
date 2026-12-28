@@ -1,3 +1,4 @@
+import { allPages } from "@/features/editor/studio-model";
 import { Button, PageHeading, Pill } from "@/components/common/BriefPrimitives";
 import {
   approveScope,
@@ -18,7 +19,7 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
   function approve() {
     if (!canApproveScope(project)) return;
     controller.updateProject((current) => approveScope(current));
-    controller.showToast("Scope approved for this revision.");
+    controller.showToast("Scope approved and ready for developer review.");
   }
   return (
     <>
@@ -101,7 +102,16 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
                 Answer open questions ({open})
               </Button>
             )}
-            {!project.blocks.length && (
+            <p className="small muted">
+              {allPages(project).length} pages ·{" "}
+              {!project.pageScopeConfirmed ? "Needs confirmation" : "Confirmed"}
+            </p>
+            {!project.pageScopeConfirmed && (
+              <Button onClick={() => navigate("scope")}>
+                Confirm page scope
+              </Button>
+            )}
+            {!allPages(project).some((page) => page.blocks.length) && (
               <Button onClick={() => navigate("studio")}>
                 Add a canvas section
               </Button>

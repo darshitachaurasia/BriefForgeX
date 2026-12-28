@@ -1,4 +1,3 @@
-import { Button } from "@/components/common/BriefPrimitives";
 import { useEffect, useState } from "react";
 import { BriefShell } from "@/components/layout/BriefShell";
 import {
@@ -6,16 +5,22 @@ import {
   BriefHandoff,
   BriefHistory,
   BriefIntake,
+  BriefIntakeHeading,
   BriefOverview,
   BriefProjects,
   BriefQuestions,
   BriefRequirements,
   BriefReview,
-  BriefStudio,
-  BriefTechnical,
   BriefWelcome,
+  BriefTechnical,
+  BriefStudio,
 } from "@/features/brief/components/BriefScreens";
+
+import { PageScope } from "@/features/editor/PageScope";
+import { addPage, switchPage } from "@/features/editor/studio-model";
+import { ProposalWorkspace } from "@/features/proposal/ProposalWorkspace";
 import { useBriefProject } from "@/features/brief/hooks/use-brief-project";
+import { defaultWorkspaceRoute, hasProject } from "@/features/brief/workspace";
 import { useBriefStore } from "@/store/brief-store";
 
 const titleNames: Record<string, string> = {
@@ -27,21 +32,33 @@ const titleNames: Record<string, string> = {
   studio: "Client Studio",
   review: "Scope approval",
   requirements: "Requirements",
-  technical: "Technical plan",
+  technical: "Project proposal",
+  plan: "Technical plan",
+  scope: "Page scope",
+  agreement: "Agreement",
   handoff: "Shared brief",
   history: "Revision history",
   architecture: "Product plan",
 };
 
 function currentRoute() {
-  return window.location.hash.slice(1).split("?")[0] || "welcome";
+  return window.location.hash.slice(1).split("?")[0] || "";
 }
 
 export function BriefForgePage() {
   const controller = useBriefProject();
   const syncStatus = useBriefStore((state) => state.syncStatus);
-  const hydrated = useBriefStore((state) => state.hydrated);
-  const [route, setRoute] = useState(currentRoute);
+  const [hashRoute, setRoute] = useState(currentRoute);
+  const hasActiveProject = hasProject(controller.project);
+  const route = !controller.hydrated
+    ? "loading"
+    : !hashRoute ||
+        (!hasActiveProject &&
+          !["welcome", "intake", "projects", "architecture"].includes(
+            hashRoute,
+          ))
+      ? defaultWorkspaceRoute(controller.project)
+      : hashRoute;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -60,28 +77,25 @@ export function BriefForgePage() {
 
   function navigate(nextRoute: string) {
     setMobileOpen(false);
-    if (route === nextRoute) {
+    if (nextRoute === "intake") controller.clearRequestError();
+    if (hashRoute === nextRoute) {
       setRoute(nextRoute);
     } else {
       window.location.hash = nextRoute;
     }
   }
 
-  if (!hydrated)
-    return (
-      <div className="loading" role="status">
-        Loading local draft…
-      </div>
-    );
   const screenProps = { controller, navigate };
   let content;
-  const needsProject = ![
-    "welcome",
-    "architecture",
-    "projects",
-    "intake",
-  ].includes(route);
-  switch (needsProject && !controller.project.analysis ? "intake" : route) {
+  switch (route) {
+    case "loading":
+      content = (
+        <div className="loading">
+          <span className="spinner" />
+          <h2>Loading workspace…</h2>
+        </div>
+      );
+      break;
     case "projects":
       content = <BriefProjects {...screenProps} />;
       break;
@@ -97,14 +111,23 @@ export function BriefForgePage() {
     case "studio":
       content = <BriefStudio {...screenProps} />;
       break;
+    case "scope":
+      content = <PageScope {...screenProps} />;
+      break;
+    case "agreement":
+      content = <ProposalWorkspace {...screenProps} agreement />;
+      break;
     case "review":
       content = <BriefReview {...screenProps} />;
       break;
     case "requirements":
       content = <BriefRequirements {...screenProps} />;
       break;
-    case "technical":
+    case "plan":
       content = <BriefTechnical {...screenProps} />;
+      break;
+    case "technical":
+      content = <ProposalWorkspace {...screenProps} />;
       break;
     case "handoff":
       content = <BriefHandoff {...screenProps} />;
@@ -123,25 +146,42 @@ export function BriefForgePage() {
     <>
       <BriefShell
         route={route}
+        pageHeader={route === "intake" ? <BriefIntakeHeading /> : undefined}
         project={controller.project}
         mobileOpen={mobileOpen}
+        syncStatus={syncStatus}
+        onPageChange={(id) =>
+          controller.updateProject((current) => switchPage(current, id))
+        }
+        onAddPage={(name) => {
+          controller.commitProject("Page added", name, (current) =>
+            addPage(current, name),
+          );
+        }}
         onMenu={() => setMobileOpen((open) => !open)}
         onNavigate={navigate}
         onToggleTheme={controller.toggleTheme}
         onRoleChange={(role) => {
           controller.setRole(role);
-          navigate(role === "client" ? "brief" : "requirements");
+          navigate(
+            role === "client"
+              ? hasActiveProject
+                ? "brief"
+                : "intake"
+              : hasActiveProject
+                ? "technical"
+                : "projects",
+          );
         }}
       >
-        {controller.busy ? (
+        {controller.busy && route !== "intake" ? (
           <div className="loading">
             <span className="spinner" />
             <h2>Analyzing request</h2>
-            <p className="muted">
-              Analysis can take a few minutes. You can cancel and continue
-              manually.
-            </p>
-            <Button onClick={controller.cancelAnalysis}>Cancel analysis</Button>
+            <p className="muted">Analyzing the original request…</p>
+            <button className="btn" onClick={controller.cancelAnalysis}>
+              Cancel analysis
+            </button>
           </div>
         ) : (
           content
@@ -152,30 +192,6 @@ export function BriefForgePage() {
           {controller.toast}
         </div>
       )}
-      <div
-        className="pill no-print"
-        style={{
-          position: "fixed",
-          left: 24,
-          bottom: 24,
-          zIndex: 25,
-          pointerEvents: "none",
-        }}
-        role="status"
-        aria-live="polite"
-      >
-        {syncStatus === "offline"
-          ? "Local draft storage unavailable"
-          : syncStatus === "recovered"
-            ? "Draft recovered locally"
-            : syncStatus === "saved"
-              ? "Draft saved locally"
-              : syncStatus === "saving"
-                ? "Saving local draft…"
-                : hydrated
-                  ? "Guest draft"
-                  : "Loading local draft…"}
-      </div>
     </>
   );
 }
