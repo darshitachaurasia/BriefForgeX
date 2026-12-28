@@ -472,7 +472,7 @@ export function DesignStudio({
                   Text color
                   <input
                     type="color"
-                    value={style.color || "#142139"}
+                    value={style.color || "#12110e"}
                     onChange={(e) => updateStyle({ color: e.target.value })}
                   />
                 </label>
@@ -480,7 +480,7 @@ export function DesignStudio({
                   Fill
                   <input
                     type="color"
-                    value={style.background || "#f3efe5"}
+                    value={style.background || "#f1ede3"}
                     onChange={(e) =>
                       updateStyle({ background: e.target.value })
                     }

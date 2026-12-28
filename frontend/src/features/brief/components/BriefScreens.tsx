@@ -6,6 +6,7 @@ import {
   Pill,
 } from "@/components/common/BriefPrimitives";
 import type { useBriefProject } from "@/features/brief/hooks/use-brief-project";
+import { hasProject, wasSubmitted } from "@/features/brief/workspace";
 import { sampleRequest } from "@/features/brief/mock/project";
 import { allPages, newId } from "@/features/editor/studio-model";
 
@@ -20,7 +21,11 @@ export function BriefWelcome({
 }) {
   function enter(role: "client" | "developer") {
     controller.setRole(role);
-    navigate("projects");
+    navigate(
+      role === "client" && !hasProject(controller.project)
+        ? "intake"
+        : "projects",
+    );
   }
   return (
     <main className="welcome">
@@ -112,87 +117,88 @@ export function BriefProjects({
   controller: BriefController;
   navigate: (route: string) => void;
 }) {
-  const { project } = controller;
-  const open = project.questions.filter(
-    (question) => !question.answer.trim(),
-  ).length;
-  const status = project.approved
-    ? "Approved"
-    : open
-      ? "Needs clarification"
-      : "Ready for review";
+  const { project, projects } = controller;
+  const client = project.role === "client";
+  const visible = client ? projects : projects.filter(wasSubmitted);
   return (
     <>
-      <PageHeading
-        label="Projects"
-        title={
-          project.role === "client" ? "Your projects" : "Developer workspace"
-        }
-        description={
-          project.role === "client"
-            ? "Start with an idea, clarify the details and review the agreed scope."
-            : "Find the project brief, see unresolved questions and prepare the implementation plan."
-        }
-        actions={
+      <div className="studio-heading projects-heading">
+        <div>
+          <h1>{client ? "Your projects" : "Incoming projects"}</h1>
+          <p className="muted">
+            {client
+              ? "Review a draft or start a new request."
+              : "Projects submitted by the client, including revisions."}
+          </p>
+        </div>
+        {client && (
           <Button primary onClick={() => navigate("intake")}>
-            New request
+            ＋ New project
           </Button>
-        }
-      />
-      <div className="grid3 metrics">
-        <div className="card metric">
-          <span className="label">Active projects</span>
-          <div className="stat">1</div>
-          <span className="small muted">Demo workspace</span>
-        </div>
-        <div className={`card metric ${open ? "open" : ""}`}>
-          <span className="label">Open questions</span>
-          <div className="stat">{open}</div>
-          <span className="small muted">Need a response</span>
-        </div>
-        <div className="card metric">
-          <span className="label">Briefs approved</span>
-          <div className="stat">{project.approved ? "1" : "0"}</div>
-          <span className="small muted">Ready to export</span>
-        </div>
+        )}
       </div>
-      <div className="panel" style={{ marginTop: 22 }}>
-        <div className="panel-head">
-          <h2>Projects</h2>
-          <span className="small muted">1 project</span>
+      {!visible.length ? (
+        <div className="panel empty-projects">
+          <h2>{client ? "No projects yet" : "No incoming projects yet"}</h2>
+          <p className="muted">
+            {client
+              ? "Describe your project to generate an editable brief and proposed design."
+              : "Approved client requests appear here."}
+          </p>
+          {client && (
+            <Button primary onClick={() => navigate("intake")}>
+              Create your first project
+            </Button>
+          )}
         </div>
-        <div className="project-row">
-          <div className="row">
-            <div className="project-avatar">{project.title.charAt(0)}</div>
-            <div>
-              <h3>{project.title}</h3>
-              <div className="small muted">
-                Revision {project.revision} · {status}
+      ) : (
+        <section className="panel">
+          {visible.map((item) => {
+            const open = item.questions.filter((q) => !q.answer.trim()).length;
+            return (
+              <div className="project-row" key={item.localId}>
+                <div className="row">
+                  <div className="project-avatar">
+                    {item.title.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <div className="small muted">
+                      Revision {item.revision} ·{" "}
+                      {item.approved
+                        ? "Approved"
+                        : open
+                          ? "Needs clarification"
+                          : "Draft"}
+                    </div>
+                  </div>
+                </div>
+                <div className="project-status">
+                  <Pill kind={item.approved ? "done" : open ? "open" : ""}>
+                    {item.approved
+                      ? "Approved"
+                      : open
+                        ? `${open} open questions`
+                        : "Draft"}
+                  </Pill>
+                </div>
+                <div className="project-date small muted">
+                  {item.questions.length - open}/{item.questions.length}{" "}
+                  answered
+                </div>
+                <Button
+                  onClick={() => {
+                    if (item.localId) controller.openProject(item.localId);
+                    navigate(client ? "brief" : "requirements");
+                  }}
+                >
+                  Open
+                </Button>
               </div>
-            </div>
-          </div>
-          <div className="project-status">
-            <Pill kind={project.approved ? "done" : open ? "open" : "done"}>
-              {status}
-            </Pill>
-          </div>
-          <div className="project-date small muted">
-            {
-              project.questions.filter((question) => question.answer.trim())
-                .length
-            }
-            /{project.questions.length} answered
-          </div>
-          <Button
-            primary
-            onClick={() =>
-              navigate(project.role === "developer" ? "requirements" : "brief")
-            }
-          >
-            Open
-          </Button>
-        </div>
-      </div>
+            );
+          })}
+        </section>
+      )}
     </>
   );
 }
@@ -204,102 +210,110 @@ export function BriefIntake({
   controller: BriefController;
   navigate: (route: string) => void;
 }) {
-  const [title, setTitle] = useState(controller.project.title);
-  const [request, setRequest] = useState(controller.project.raw);
+  const [title, setTitle] = useState("");
+  const [request, setRequest] = useState("");
   async function analyze() {
     if (await controller.analyzeRequest(title, request)) navigate("brief");
   }
   return (
-    <>
-      <PageHeading
-        label="New request"
-        title="Start with what you know"
-        description="Describe the project in your own words. You do not need to know any technical terminology."
-      />
-      <div className="intake-grid">
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Project request</h2>
-            <Button
-              small
-              onClick={() => {
-                setTitle("Event website");
-                setRequest(sampleRequest);
-              }}
-            >
-              Use sample
-            </Button>
-          </div>
-          <div className="panel-body stack">
-            <Field label="Project name">
-              <input
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="e.g. College event website"
-              />
-            </Field>
-            <Field label="What would you like to build?">
-              <textarea
-                rows={7}
-                value={request}
-                onChange={(event) => setRequest(event.target.value)}
-                placeholder="Tell us what you want, even if the idea is incomplete."
-              />
-            </Field>
-            <p className="small muted">
-              Include goals, users or features if you know them. Missing details
-              will be surfaced as questions.
-            </p>
-            <div className="notice">
-              Requests are analyzed by the configured server-side AI service. Do
-              not include credentials or sensitive personal data. Starting a new
-              request replaces this browser&apos;s current draft.
-            </div>
-            <div className="row between wrap">
-              <Button onClick={() => navigate("projects")}>Back</Button>
-              <Button primary onClick={analyze} disabled={controller.busy}>
-                {controller.busy ? "Analyzing…" : "Analyze request"}
+    <section className="request-screen">
+      <div className="request-heading">
+        <h1>What would you like to build?</h1>
+        <p className="muted">
+          Describe your idea. We'll turn it into a clear project brief,
+          questions to resolve, and an editable starter design.
+        </p>
+      </div>
+      <form
+        className="request-card panel"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void analyze();
+        }}
+      >
+        <div className="row between">
+          <h2>New project</h2>
+          <Button
+            small
+            disabled={controller.busy}
+            onClick={() => {
+              setTitle("Campus Connect");
+              setRequest(sampleRequest);
+            }}
+          >
+            Use sample
+          </Button>
+        </div>
+        <Field label="Project name">
+          <input
+            value={title}
+            disabled={controller.busy}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="e.g. Campus Connect"
+            maxLength={120}
+            required
+          />
+        </Field>
+        <Field label="Describe your project">
+          <textarea
+            value={request}
+            disabled={controller.busy}
+            onChange={(e) => setRequest(e.target.value)}
+            placeholder="I want to build a modern event website with registration…"
+            rows={6}
+            maxLength={20000}
+            minLength={10}
+            required
+          />
+        </Field>
+        <div className="request-actions">
+          <p className="small muted">
+            Be as specific or as brief as you like. Don't include credentials or
+            sensitive data.
+          </p>
+          <Button
+            primary
+            type="submit"
+            disabled={
+              controller.busy || !title.trim() || request.trim().length < 10
+            }
+          >
+            {controller.busy ? "Generating brief…" : "Generate project brief"}
+          </Button>
+        </div>
+        {controller.error && (
+          <div className="notice" role="alert">
+            <strong>Analysis failed.</strong> {controller.error}
+            <div style={{ marginTop: 10 }}>
+              <Button
+                small
+                disabled={controller.busy}
+                onClick={async () => {
+                  if (await controller.retryAnalysis()) navigate("brief");
+                }}
+              >
+                Retry
               </Button>
             </div>
-            {controller.error && (
-              <div className="notice" role="alert">
-                <strong>Analysis failed.</strong> {controller.error}
-                <div style={{ marginTop: 10 }}>
-                  <Button
-                    small
-                    onClick={async () => {
-                      if (await controller.retryAnalysis()) navigate("brief");
-                    }}
-                    disabled={controller.busy}
-                  >
-                    Retry
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
-        </section>
-        <aside className="stack">
-          <div className="card stack">
-            <h2>What happens next</h2>
-            {[
-              "Extract stated facts",
-              "Identify gaps",
-              "Ask clear questions",
-            ].map((step, index) => (
-              <div className="row" key={step}>
-                <span className={`check ${index === 0 ? "on" : ""}`}>
-                  {index + 1}
-                </span>
-                <div>
-                  <strong>{step}</strong>
-                </div>
-              </div>
-            ))}
-          </div>
-        </aside>
+        )}
+      </form>
+      <div className="request-next">
+        <span>Project brief</span>
+        <span aria-hidden="true">→</span>
+        <span>Clarify decisions</span>
+        <span aria-hidden="true">→</span>
+        <span>Review proposed design</span>
       </div>
-    </>
+      {controller.projects.length > 0 && (
+        <button
+          className="text-link request-back"
+          onClick={() => navigate("projects")}
+        >
+          View your existing projects
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -1189,13 +1203,14 @@ export function BriefArchitecture({
           <div className="panel-body grid2">
             <div className="stack">
               <div className="swatches">
-                <div className="swatch cream">Cream #F3EFE5</div>
-                <div className="swatch navy">Navy #142139</div>
-                <div className="swatch red">Red #D51D2A</div>
+                <div className="swatch cream">Cream #F1EDE3</div>
+                <div className="swatch charcoal">Charcoal #12110E</div>
+                <div className="swatch orange">Orange #FF6124</div>
               </div>
               <p className="small muted">
-                Cream and dark navy are the primary surfaces and text. Red is
-                reserved for missing details, selection or blocking actions.
+                Pale cream separates white panels. Charcoal is used for text and
+                navigation, and orange highlights primary actions and
+                selections.
               </p>
             </div>
             <div className="stack">

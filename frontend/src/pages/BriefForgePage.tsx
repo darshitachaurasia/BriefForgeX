@@ -17,6 +17,7 @@ import { PageScope } from "@/features/editor/PageScope";
 import { switchPage } from "@/features/editor/studio-model";
 import { ProposalWorkspace } from "@/features/proposal/ProposalWorkspace";
 import { useBriefProject } from "@/features/brief/hooks/use-brief-project";
+import { defaultWorkspaceRoute, hasProject } from "@/features/brief/workspace";
 import { useBriefStore } from "@/store/brief-store";
 
 const titleNames: Record<string, string> = {
@@ -37,13 +38,24 @@ const titleNames: Record<string, string> = {
 };
 
 function currentRoute() {
-  return window.location.hash.slice(1).split("?")[0] || "welcome";
+  return window.location.hash.slice(1).split("?")[0] || "";
 }
 
 export function BriefForgePage() {
   const controller = useBriefProject();
   const syncStatus = useBriefStore((state) => state.syncStatus);
-  const [route, setRoute] = useState(currentRoute);
+  const [hashRoute, setRoute] = useState(currentRoute);
+  const hasActiveProject = hasProject(controller.project);
+  const route = !controller.hydrated
+    ? "loading"
+    : !hashRoute ||
+        (controller.project.role === "client" &&
+          !hasActiveProject &&
+          !["welcome", "intake", "projects", "architecture"].includes(
+            hashRoute,
+          ))
+      ? defaultWorkspaceRoute(controller.project)
+      : hashRoute;
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -62,7 +74,8 @@ export function BriefForgePage() {
 
   function navigate(nextRoute: string) {
     setMobileOpen(false);
-    if (route === nextRoute) {
+    if (nextRoute === "intake") controller.clearRequestError();
+    if (hashRoute === nextRoute) {
       setRoute(nextRoute);
     } else {
       window.location.hash = nextRoute;
@@ -72,6 +85,14 @@ export function BriefForgePage() {
   const screenProps = { controller, navigate };
   let content;
   switch (route) {
+    case "loading":
+      content = (
+        <div className="loading">
+          <span className="spinner" />
+          <h2>Loading workspace…</h2>
+        </div>
+      );
+      break;
     case "projects":
       content = <BriefProjects {...screenProps} />;
       break;
@@ -130,10 +151,18 @@ export function BriefForgePage() {
         onToggleTheme={controller.toggleTheme}
         onRoleChange={(role) => {
           controller.setRole(role);
-          navigate(role === "client" ? "brief" : "technical");
+          navigate(
+            role === "client"
+              ? hasActiveProject
+                ? "brief"
+                : "intake"
+              : hasActiveProject
+                ? "technical"
+                : "projects",
+          );
         }}
       >
-        {controller.busy ? (
+        {controller.busy && route !== "intake" ? (
           <div className="loading">
             <span className="spinner" />
             <h2>Analyzing request</h2>

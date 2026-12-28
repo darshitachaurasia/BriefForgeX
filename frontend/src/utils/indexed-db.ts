@@ -20,20 +20,22 @@ function openDatabase(): Promise<IDBDatabase> {
 }
 
 export async function saveDraft(key: string, value: unknown): Promise<void> {
-  writeQueue = writeQueue.then(async () => {
-    const database = await openDatabase();
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const transaction = database.transaction(storeName, "readwrite");
-        transaction.objectStore(storeName).put(value, key);
-        transaction.oncomplete = () => resolve();
-        transaction.onerror = () => reject(transaction.error);
-        transaction.onabort = () => reject(transaction.error);
-      });
-    } finally {
-      database.close();
-    }
-  });
+  writeQueue = writeQueue
+    .catch(() => undefined)
+    .then(async () => {
+      const database = await openDatabase();
+      try {
+        await new Promise<void>((resolve, reject) => {
+          const transaction = database.transaction(storeName, "readwrite");
+          transaction.objectStore(storeName).put(value, key);
+          transaction.oncomplete = () => resolve();
+          transaction.onerror = () => reject(transaction.error);
+          transaction.onabort = () => reject(transaction.error);
+        });
+      } finally {
+        database.close();
+      }
+    });
   return writeQueue;
 }
 

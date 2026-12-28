@@ -91,6 +91,7 @@ export interface DesignSnapshot {
 }
 
 export interface BriefProject {
+  localId?: string;
   role: Role;
   theme: Theme;
   title: string;

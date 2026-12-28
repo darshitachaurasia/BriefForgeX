@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  createDefaultProject,
-  sampleRequest,
-} from "@/features/brief/mock/project";
+import { createDefaultProject } from "@/features/brief/mock/project";
 import type {
   BriefProject,
   CanvasBlock,
@@ -13,11 +10,13 @@ import type {
 import { analyzeBrief, BriefApiError } from "@/api/briefs";
 import { loadDraft, saveDraft } from "@/utils/indexed-db";
 import { allPages, proposePages } from "@/features/editor/studio-model";
+import { hasProject } from "@/features/brief/workspace";
 import { useBriefStore } from "@/store/brief-store";
 
 export function useBriefProject() {
   const project = useBriefStore((state) => state.project);
   const hydrated = useBriefStore((state) => state.hydrated);
+  const archivedProjects = useBriefStore((state) => state.archivedProjects);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
@@ -34,14 +33,17 @@ export function useBriefProject() {
 
   useEffect(() => {
     let cancelled = false;
-    void loadDraft<{ project: BriefProject; savedAt: number }>("current-draft")
+    void loadDraft<{
+      project: BriefProject;
+      archivedProjects?: BriefProject[];
+      savedAt: number;
+    }>("current-draft")
       .then((draft) => {
         if (cancelled) return;
-        if (
-          draft &&
-          !(draft.project.raw === sampleRequest && !draft.project.analysis)
-        ) {
-          setProject(draft.project);
+        if (draft) {
+          useBriefStore
+            .getState()
+            .restoreWorkspace(draft.project, draft.archivedProjects ?? []);
           useBriefStore.getState().setSyncStatus("recovered");
         }
       })
@@ -54,18 +56,22 @@ export function useBriefProject() {
     return () => {
       cancelled = true;
     };
-  }, [setProject]);
+  }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     useBriefStore.getState().setSyncStatus("saving");
     const timer = window.setTimeout(() => {
-      void saveDraft("current-draft", { project, savedAt: Date.now() })
+      void saveDraft("current-draft", {
+        project,
+        archivedProjects,
+        savedAt: Date.now(),
+      })
         .then(() => useBriefStore.getState().setSyncStatus("saved"))
         .catch(() => useBriefStore.getState().setSyncStatus("offline"));
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [hydrated, project]);
+  }, [hydrated, project, archivedProjects]);
 
   function showToast(message: string) {
     setToast(message);
@@ -166,7 +172,7 @@ export function useBriefProject() {
 
   function resetDemo() {
     const reset = createDefaultProject();
-    setProject(reset);
+    useBriefStore.getState().startProject(reset);
   }
 
   async function analyzeRequest(title: string, raw: string) {
@@ -180,54 +186,52 @@ export function useBriefProject() {
     setError("");
     setRetryRequest({ title: cleanTitle, request: cleanRaw });
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 35_000);
+    const timeout = window.setTimeout(() => controller.abort(), 125_000);
     try {
       const analysis = await analyzeBrief(
         { title: cleanTitle, request: cleanRaw },
         controller.signal,
       );
-      updateProject((current) => {
-        const pages = proposePages(analysis);
-        const generatedBlocks = pages[0]?.blocks ?? [];
-        return {
-          ...createDefaultProject(),
-          role: current.role,
-          theme: current.theme,
-          title: analysis.projectTitle,
-          raw: analysis.originalRequest,
-          analysis,
-          requirements: analysis.confirmedRequirements.map((item) => ({
-            id: item.id,
-            name: item.name,
-            quote: item.quote,
-            kind: "confirmed" as const,
-          })),
-          questions: analysis.clarificationQuestions.map((item) => ({
-            id: item.id,
-            name: item.question,
-            source: item.sourceQuote || "Missing from request",
-            answer: "",
-            example: "",
-            why: item.reason,
-          })),
-          blocks: generatedBlocks,
-          designPages: pages,
-          activePageId: pages[0]?.id,
-          pageScopeConfirmed: false,
-          deliverablesCompleted: [],
-          selected: generatedBlocks[0]?.id || "",
-          revision: current.revision + 1,
-          approved: false,
-          reviewCheck: false,
-          history: [
-            {
-              label: "AI brief generated",
-              detail: `${analysis.confirmedRequirements.length} confirmed facts and ${analysis.clarificationQuestions.length} clarification questions`,
-              time: "Just now",
-            },
-            ...current.history,
-          ],
-        };
+      const current = useBriefStore.getState().project;
+      const pages = proposePages(analysis);
+      const generatedBlocks = pages[0]?.blocks ?? [];
+      useBriefStore.getState().startProject({
+        ...createDefaultProject(),
+        role: current.role,
+        theme: current.theme,
+        title: analysis.projectTitle,
+        raw: analysis.originalRequest,
+        analysis,
+        requirements: analysis.confirmedRequirements.map((item) => ({
+          id: item.id,
+          name: item.name,
+          quote: item.quote,
+          kind: "confirmed" as const,
+        })),
+        questions: analysis.clarificationQuestions.map((item) => ({
+          id: item.id,
+          name: item.question,
+          source: item.sourceQuote || "Missing from request",
+          answer: "",
+          example: "",
+          why: item.reason,
+        })),
+        blocks: generatedBlocks,
+        designPages: pages,
+        activePageId: pages[0]?.id,
+        pageScopeConfirmed: false,
+        deliverablesCompleted: [],
+        selected: generatedBlocks[0]?.id || "",
+        revision: 1,
+        approved: false,
+        reviewCheck: false,
+        history: [
+          {
+            label: "AI brief generated",
+            detail: `${analysis.confirmedRequirements.length} confirmed facts and ${analysis.clarificationQuestions.length} clarification questions`,
+            time: "Just now",
+          },
+        ],
       });
       showToast("Brief generated");
       return true;
@@ -412,6 +416,13 @@ export function useBriefProject() {
 
   return {
     project,
+    projects: [project, ...archivedProjects].filter(hasProject),
+    openProject: useBriefStore.getState().openProject,
+    clearRequestError: () => {
+      setError("");
+      setRetryRequest(undefined);
+    },
+    hydrated,
     busy,
     toast,
     setProject,

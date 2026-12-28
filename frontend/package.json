@@ -5,6 +5,8 @@
   "version": "0.0.0",
   "dependencies": {
     "@bfx/shared": "*",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/jost": "^6.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.1"

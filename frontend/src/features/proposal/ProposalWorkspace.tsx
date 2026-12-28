@@ -101,8 +101,8 @@ export function ProposalWorkspace({
             </span>
           </div>
         </div>
-        <section className="panel proposal-card">
-          <section>
+        <div className="proposal-sections">
+          <section className="panel proposal-card">
             <div className="row">
               <h2>Scope & estimate</h2>
               <Pill>{proposal.status}</Pill>
@@ -143,7 +143,7 @@ export function ProposalWorkspace({
               </p>
             )}
           </section>
-          <section>
+          <section className="panel proposal-card">
             <h2>Technology stack</h2>
             <Field label="Technologies">
               <input
@@ -154,7 +154,7 @@ export function ProposalWorkspace({
               />
             </Field>
           </section>
-          <section>
+          <section className="panel proposal-card">
             <div className="row between">
               <h2>Delivery plan</h2>
               {editable && (
@@ -223,7 +223,7 @@ export function ProposalWorkspace({
               </div>
             ))}
           </section>
-          <section>
+          <section className="panel proposal-card">
             <details open={agreement || undefined}>
               <summary>
                 <strong>Agreement terms</strong>
@@ -247,13 +247,13 @@ export function ProposalWorkspace({
             </details>
           </section>
           {proposal.feedback && (
-            <section>
+            <section className="panel proposal-card">
               <h2>Client feedback</h2>
               <p>{proposal.feedback}</p>
             </section>
           )}
           {!developer && proposal.status === "shared" && (
-            <section className="stack">
+            <section className="panel proposal-card">
               <Field label="Request changes">
                 <textarea
                   value={feedback}
@@ -292,7 +292,7 @@ export function ProposalWorkspace({
             </section>
           )}
           {proposal.status === "accepted" && (
-            <section>
+            <section className="panel proposal-card">
               <Pill kind="done">Accepted in this workspace</Pill>
             </section>
           )}
@@ -308,7 +308,7 @@ export function ProposalWorkspace({
               sharing.
             </p>
           )}
-        </section>
+        </div>
       </div>
       <aside className="studio-right">
         <section className="panel studio-panel">

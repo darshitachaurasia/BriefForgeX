@@ -1,28 +1,36 @@
+/* BriefForgeX’s independent Inkloom-inspired theme. */
 :root {
-  --navy: #142139;
-  --cream: #f3efe5;
-  --red: #d51d2a;
+  --charcoal: #12110e;
+  --cream: #f1ede3;
+  --brand-accent: #ff6124;
+  --accent-text: #9c350a;
+  --danger: #b42318;
   --bg: var(--cream);
-  --ink: var(--navy);
-  --surface: color-mix(in srgb, var(--cream) 95%, var(--navy));
-  --panel: var(--cream);
-  --border: color-mix(in srgb, var(--ink) 19%, transparent);
-  --muted: color-mix(in srgb, var(--ink) 70%, transparent);
-  --faint: color-mix(in srgb, var(--ink) 6%, transparent);
-  --shadow: 0 12px 30px -18px color-mix(in srgb, var(--navy) 38%, transparent);
-  --radius: 13px;
-  --serif: Georgia, "Times New Roman", serif;
+  --ink: var(--charcoal);
+  --surface: #faf8f3;
+  --panel: #ffffff;
+  --border: #e0dacb;
+  --muted: #645e54;
+  --faint: #f4f0e8;
+  --shadow: none;
+  --radius: 10px;
+  --heading-font:
+    "Jost Variable", "Instrument Sans Variable", system-ui, sans-serif;
   --sans:
-    Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    "Instrument Sans Variable", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
 }
 [data-theme="dark"] {
-  --bg: var(--navy);
+  --bg: var(--charcoal);
   --ink: var(--cream);
-  --surface: color-mix(in srgb, var(--navy) 94%, var(--cream));
-  --panel: color-mix(in srgb, var(--navy) 97%, var(--cream));
-  --border: color-mix(in srgb, var(--cream) 22%, transparent);
-  --muted: color-mix(in srgb, var(--cream) 73%, transparent);
-  --faint: color-mix(in srgb, var(--cream) 7%, transparent);
+  --surface: #1c1a16;
+  --panel: #23211d;
+  --border: #49443a;
+  --muted: #bdb6a8;
+  --faint: #302d27;
+  --accent-text: #ff9a73;
+  --danger: #ff968a;
+  --shadow: none;
 }
 * {
   box-sizing: border-box;
@@ -54,7 +62,7 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
-  outline: 3px solid var(--red);
+  outline: 3px solid var(--brand-accent);
   outline-offset: 3px;
 }
 a {
@@ -78,7 +86,7 @@ h3 {
   letter-spacing: -0.025em;
 }
 h1 {
-  font: normal clamp(2.4rem, 4vw, 4rem)/1.04 var(--serif);
+  font: 650 clamp(2rem, 3.4vw, 3.2rem)/1.08 var(--heading-font);
   letter-spacing: -0.047em;
 }
 h2 {
@@ -111,7 +119,7 @@ h3 {
   font-weight: 700;
 }
 .accent {
-  color: var(--red);
+  color: var(--accent-text);
 }
 .mono {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -139,17 +147,17 @@ h3 {
   transform: translateY(-1px);
 }
 .btn.primary {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
+  background: var(--brand-accent);
+  color: var(--charcoal);
+  border-color: var(--accent-text);
 }
 .btn.primary:hover:not(:disabled) {
-  background: var(--ink);
-  opacity: 0.9;
+  background: #ff783f;
+  opacity: 1;
 }
 .btn.danger {
-  color: var(--red);
-  border-color: color-mix(in srgb, var(--red) 46%, transparent);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 46%, transparent);
 }
 .btn.sm {
   min-height: 35px;
@@ -172,8 +180,8 @@ h3 {
   white-space: nowrap;
 }
 .pill.open {
-  color: var(--red);
-  border-color: color-mix(in srgb, var(--red) 42%, transparent);
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--brand-accent) 42%, transparent);
 }
 .pill.done {
   background: var(--faint);
@@ -406,7 +414,7 @@ h3 {
   color: var(--muted);
 }
 .notice {
-  border-left: 3px solid var(--red);
+  border-left: 3px solid var(--brand-accent);
   background: var(--faint);
   padding: 12px 15px;
   border-radius: 2px 8px 8px 2px;
@@ -423,7 +431,7 @@ h3 {
   margin: 10px 0 3px;
 }
 .metric.open .stat {
-  color: var(--red);
+  color: var(--accent-text);
 }
 .req {
   padding: 16px;
@@ -436,7 +444,7 @@ h3 {
   padding: 10px 13px;
   background: var(--faint);
   border-left: 2px solid var(--ink);
-  font: italic 1rem var(--serif);
+  font: italic 1rem var(--heading-font);
 }
 .q-card {
   border: 1px solid var(--border);
@@ -515,24 +523,24 @@ h3 {
   flex: 1;
 }
 .hero-art {
-  background: var(--navy);
+  background: var(--charcoal);
   color: var(--cream);
   padding: 27px;
   border-radius: 18px;
   min-height: 420px;
-  box-shadow: 0 18px 35px -20px var(--navy);
+  box-shadow: 0 18px 35px -20px var(--charcoal);
   display: grid;
   align-content: center;
   gap: 18px;
 }
 .hero-art .quote-art {
-  font: normal 2rem/1.2 var(--serif);
+  font: normal 2rem/1.2 var(--heading-font);
   letter-spacing: -0.02em;
   margin: 9px 0 12px;
 }
 .hero-art .art-card {
   background: var(--cream);
-  color: var(--navy);
+  color: var(--charcoal);
   border-radius: 10px;
   padding: 18px;
   display: grid;
@@ -548,7 +556,7 @@ h3 {
   gap: 12px;
 }
 .hero-art .open-art {
-  border: 1px solid var(--red);
+  border: 1px solid var(--brand-accent);
 }
 .dash-list {
   display: grid;
@@ -572,7 +580,7 @@ h3 {
   border: 1px solid var(--border);
   display: grid;
   place-items: center;
-  font-family: var(--serif);
+  font-family: var(--heading-font);
   font-size: 1.55rem;
 }
 .intake-grid {
@@ -581,7 +589,7 @@ h3 {
   gap: 20px;
 }
 .source {
-  font: normal 1.28rem/1.55 var(--serif);
+  font: normal 1.28rem/1.55 var(--heading-font);
   padding: 20px;
   border-left: 3px solid var(--ink);
   background: var(--faint);
@@ -664,14 +672,14 @@ h3 {
 }
 .canvas-paper {
   background: var(--cream);
-  color: var(--navy);
-  border: 1px solid color-mix(in srgb, var(--navy) 20%, transparent);
+  color: var(--charcoal);
+  border: 1px solid color-mix(in srgb, var(--charcoal) 20%, transparent);
   border-radius: 8px;
   padding: 12px;
   display: grid;
   gap: 9px;
   min-height: 440px;
-  box-shadow: 0 9px 25px -12px var(--navy);
+  box-shadow: 0 9px 25px -12px var(--charcoal);
 }
 .canvas-paper.phone {
   max-width: 320px;
@@ -684,7 +692,7 @@ h3 {
   cursor: pointer;
 }
 .pageblock.selected {
-  border: 2px solid var(--red);
+  border: 2px solid var(--brand-accent);
 }
 .pageblock .blocklabel {
   font-size: 0.65rem;
@@ -697,7 +705,7 @@ h3 {
   opacity: 0.7;
 }
 .sample-hero {
-  background: var(--navy);
+  background: var(--charcoal);
   color: var(--cream);
   min-height: 180px;
   padding: 24px 20px;
@@ -720,7 +728,7 @@ h3 {
   pointer-events: none;
 }
 .sample-hero h2 {
-  font: normal 2.1rem/1.12 var(--serif);
+  font: normal 2.1rem/1.12 var(--heading-font);
   max-width: 82%;
   margin: 16px 0 12px;
   position: relative;
@@ -729,7 +737,7 @@ h3 {
 .sample-hero .fakebutton {
   display: inline-block;
   background: var(--cream);
-  color: var(--navy);
+  color: var(--charcoal);
   padding: 6px 12px;
   border-radius: 4px;
   font-size: 0.78rem;
@@ -737,7 +745,7 @@ h3 {
 }
 .sample-block {
   padding: 17px;
-  background: color-mix(in srgb, var(--cream) 93%, var(--navy));
+  background: color-mix(in srgb, var(--cream) 93%, var(--charcoal));
   border-radius: 4px;
   min-height: 82px;
 }
@@ -745,7 +753,7 @@ h3 {
   margin: 0 0 10px;
 }
 .placeholder-field {
-  border: 1px solid color-mix(in srgb, var(--navy) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--charcoal) 25%, transparent);
   padding: 7px 10px;
   border-radius: 5px;
   font-size: 0.72rem;
@@ -802,7 +810,7 @@ h3 {
   color: var(--bg);
 }
 .code {
-  background: var(--navy);
+  background: var(--charcoal);
   color: var(--cream);
   border-radius: 8px;
   padding: 18px;
@@ -906,15 +914,15 @@ h3 {
 }
 .swatch.cream {
   background: var(--cream);
-  color: var(--navy);
+  color: var(--charcoal);
 }
-.swatch.navy {
-  background: var(--navy);
+.swatch.charcoal {
+  background: var(--charcoal);
   color: var(--cream);
 }
-.swatch.red {
-  background: var(--red);
-  color: var(--cream);
+.swatch.orange {
+  background: var(--brand-accent);
+  color: var(--charcoal);
 }
 .path-list {
   display: grid;
@@ -935,7 +943,7 @@ h3 {
   border-bottom: 0;
 }
 .path-button:hover {
-  color: var(--red);
+  color: var(--accent-text);
 }
 #toast {
   position: fixed;
@@ -1038,7 +1046,7 @@ h3 {
     height: auto;
     background: var(--bg);
     z-index: 15;
-    box-shadow: 20px 0 40px -28px var(--navy);
+    box-shadow: 20px 0 40px -28px var(--charcoal);
   }
   .sidebar.open {
     display: flex;
@@ -1047,7 +1055,7 @@ h3 {
     display: block;
     position: fixed;
     inset: 64px 0 0;
-    background: color-mix(in srgb, var(--navy) 35%, transparent);
+    background: color-mix(in srgb, var(--charcoal) 35%, transparent);
     z-index: 14;
   }
   .mobile-toggle {
@@ -1221,7 +1229,7 @@ h3 {
   .main {
     padding: 0;
     background: var(--cream);
-    color: var(--navy);
+    color: var(--charcoal);
   }
   .card,
   .panel {

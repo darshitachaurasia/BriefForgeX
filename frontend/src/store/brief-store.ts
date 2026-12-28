@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { archiveActive, identifyProject } from "@/features/brief/workspace";
 import { createDefaultProject } from "@/features/brief/mock/project";
 import type { BriefProject, Role, Theme } from "@/features/brief/types";
 
@@ -7,9 +8,13 @@ export type SyncStatus =
 
 interface BriefStore {
   project: BriefProject;
+  archivedProjects: BriefProject[];
   syncStatus: SyncStatus;
   hydrated: boolean;
   setProject: (project: BriefProject) => void;
+  restoreWorkspace: (project: BriefProject, archived: BriefProject[]) => void;
+  startProject: (project: BriefProject) => void;
+  openProject: (id: string) => void;
   updateProject: (updater: (project: BriefProject) => BriefProject) => void;
   setHydrated: (hydrated: boolean) => void;
   setRole: (role: Role) => void;
@@ -21,10 +26,38 @@ interface BriefStore {
 }
 
 export const useBriefStore = create<BriefStore>((set) => ({
-  project: createDefaultProject(),
+  project: identifyProject(createDefaultProject()),
+  archivedProjects: [],
   syncStatus: "idle",
   hydrated: false,
-  setProject: (project) => set({ project }),
+  setProject: (project) => set({ project: identifyProject(project) }),
+  restoreWorkspace: (project, archived) =>
+    set({
+      project: identifyProject(project),
+      archivedProjects: archived.map(identifyProject),
+    }),
+  startProject: (project) =>
+    set((state) => ({
+      project: identifyProject(project),
+      archivedProjects: archiveActive(state.project, state.archivedProjects),
+    })),
+  openProject: (id) =>
+    set((state) => {
+      if (state.project.localId === id) return state;
+      const chosen = state.archivedProjects.find((item) => item.localId === id);
+      if (!chosen) return state;
+      return {
+        project: {
+          ...chosen,
+          role: state.project.role,
+          theme: state.project.theme,
+        },
+        archivedProjects: archiveActive(
+          state.project,
+          state.archivedProjects.filter((item) => item.localId !== id),
+        ),
+      };
+    }),
   updateProject: (updater) =>
     set((state) => ({ project: updater(state.project) })),
   setHydrated: (hydrated) => set({ hydrated }),

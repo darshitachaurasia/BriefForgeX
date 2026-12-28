@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BriefForgePage } from "@/pages/BriefForgePage";
+import "@fontsource-variable/instrument-sans";
+import "@fontsource-variable/jost";
 import "@/styles.css";
 import "@/features/editor/studio.css";
 const root = document.getElementById("root");
