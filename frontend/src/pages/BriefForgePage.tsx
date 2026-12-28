@@ -10,10 +10,12 @@ import {
   BriefQuestions,
   BriefRequirements,
   BriefReview,
-  BriefStudio,
-  BriefTechnical,
   BriefWelcome,
 } from "@/features/brief/components/BriefScreens";
+import { DesignStudio } from "@/features/editor/DesignStudio";
+import { PageScope } from "@/features/editor/PageScope";
+import { switchPage } from "@/features/editor/studio-model";
+import { ProposalWorkspace } from "@/features/proposal/ProposalWorkspace";
 import { useBriefProject } from "@/features/brief/hooks/use-brief-project";
 import { useBriefStore } from "@/store/brief-store";
 
@@ -26,7 +28,9 @@ const titleNames: Record<string, string> = {
   studio: "Client Studio",
   review: "Scope approval",
   requirements: "Requirements",
-  technical: "Technical plan",
+  technical: "Project proposal",
+  scope: "Page scope",
+  agreement: "Agreement",
   handoff: "Shared brief",
   history: "Revision history",
   architecture: "Product plan",
@@ -81,7 +85,13 @@ export function BriefForgePage() {
       content = <BriefQuestions {...screenProps} />;
       break;
     case "studio":
-      content = <BriefStudio {...screenProps} />;
+      content = <DesignStudio {...screenProps} />;
+      break;
+    case "scope":
+      content = <PageScope {...screenProps} />;
+      break;
+    case "agreement":
+      content = <ProposalWorkspace {...screenProps} agreement />;
       break;
     case "review":
       content = <BriefReview {...screenProps} />;
@@ -90,7 +100,7 @@ export function BriefForgePage() {
       content = <BriefRequirements {...screenProps} />;
       break;
     case "technical":
-      content = <BriefTechnical {...screenProps} />;
+      content = <ProposalWorkspace {...screenProps} />;
       break;
     case "handoff":
       content = <BriefHandoff {...screenProps} />;
@@ -111,19 +121,23 @@ export function BriefForgePage() {
         route={route}
         project={controller.project}
         mobileOpen={mobileOpen}
+        syncStatus={syncStatus}
+        onPageChange={(id) =>
+          controller.updateProject((current) => switchPage(current, id))
+        }
         onMenu={() => setMobileOpen((open) => !open)}
         onNavigate={navigate}
         onToggleTheme={controller.toggleTheme}
         onRoleChange={(role) => {
           controller.setRole(role);
-          navigate(role === "client" ? "brief" : "requirements");
+          navigate(role === "client" ? "brief" : "technical");
         }}
       >
         {controller.busy ? (
           <div className="loading">
             <span className="spinner" />
             <h2>Analyzing request</h2>
-            <p className="muted">Running the simulated extraction…</p>
+            <p className="muted">Analyzing the original request…</p>
           </div>
         ) : (
           content
@@ -134,20 +148,6 @@ export function BriefForgePage() {
           {controller.toast}
         </div>
       )}
-      <div
-        className="pill"
-        style={{ position: "fixed", left: 24, bottom: 24, zIndex: 25 }}
-        role="status"
-        aria-live="polite"
-      >
-        {syncStatus === "synced"
-          ? "Shared data synced"
-          : syncStatus === "offline"
-            ? "Local draft only"
-            : syncStatus === "recovered"
-              ? "Draft recovered locally"
-              : "Local draft saving"}
-      </div>
     </>
   );
 }

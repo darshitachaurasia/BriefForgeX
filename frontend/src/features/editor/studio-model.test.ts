@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { createDefaultProject } from "@/features/brief/mock/project";
+import {
+  addPage,
+  allPages,
+  proposePages,
+  reorderBlocks,
+  switchPage,
+} from "./studio-model";
+import type { BriefAnalysis } from "@bfx/shared";
+
+const analysis: BriefAnalysis = {
+  projectTitle: "Campus Connect",
+  originalRequest: "Build a modern event website with registration",
+  summary: "Event website",
+  confirmedRequirements: [],
+  ambiguousStatements: [],
+  missingDecisions: [],
+  deliverables: ["Registration", "Contact page"],
+  clarificationQuestions: [],
+  inferredInformation: [],
+};
+describe("studio page scope", () => {
+  it("proposes multiple relevant pages without confirming scope", () => {
+    expect(proposePages(analysis).map((p) => p.name)).toEqual([
+      "Home",
+      "Event details",
+      "Registration",
+      "Contact",
+    ]);
+    expect(createDefaultProject().pageScopeConfirmed).not.toBe(true);
+  });
+  it("saves edits per page on switching, and supports an arbitrary new page", () => {
+    const pages = proposePages(analysis);
+    const first = pages[0]!;
+    let project = {
+      ...createDefaultProject(),
+      designPages: pages,
+      activePageId: first.id,
+      blocks: first.blocks,
+      selected: first.blocks[0]!.id,
+    };
+    project = {
+      ...project,
+      blocks: project.blocks.map((b) => ({ ...b, title: "Edited" })),
+    };
+    const next = switchPage(project, pages[1]!.id);
+    expect(next.blocks[0]?.title).toBe("Event details");
+    expect(allPages(next)[0]?.blocks[0]?.title).toBe("Edited");
+    const added = addPage({ ...next, pageScopeConfirmed: true }, "FAQ");
+    expect(allPages(added).at(-1)?.name).toBe("FAQ");
+    expect(added.blocks).toEqual([]);
+    expect(added.pageScopeConfirmed).toBe(false);
+  });
+  it("reorders blocks by identity without changing source array", () => {
+    const blocks = proposePages(analysis)[0]!.blocks;
+    expect(reorderBlocks(blocks, blocks[0]!.id, blocks[1]!.id)[1]?.id).toBe(
+      blocks[0]?.id,
+    );
+    expect(blocks[0]?.type).toBe("Hero");
+  });
+});

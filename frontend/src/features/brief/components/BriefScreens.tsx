@@ -7,7 +7,7 @@ import {
 } from "@/components/common/BriefPrimitives";
 import type { useBriefProject } from "@/features/brief/hooks/use-brief-project";
 import { sampleRequest } from "@/features/brief/mock/project";
-import type { CanvasBlock } from "@/features/brief/types";
+import { allPages, newId } from "@/features/editor/studio-model";
 
 type BriefController = ReturnType<typeof useBriefProject>;
 
@@ -24,7 +24,7 @@ export function BriefWelcome({
   }
   return (
     <main className="welcome">
-      <div className="eyebrow muted">HackTheFuture / Round 1 concept</div>
+      <div className="eyebrow muted">HackTheFuture / Round 2</div>
       <div className="welcome-grid">
         <div className="stack gap24">
           <div>
@@ -65,7 +65,7 @@ export function BriefWelcome({
           </div>
           <div className="row wrap">
             <span className="small muted">
-              Interactive prototype · sample data only
+              Guest workspace · local draft recovery
             </span>
             <Button small onClick={() => navigate("architecture")}>
               View product plan
@@ -251,9 +251,9 @@ export function BriefIntake({
               will be surfaced as questions.
             </p>
             <div className="notice">
-              Prototype: the sample analysis is simulated. No text is sent to
-              NVIDIA or any external API. Starting a request replaces this
-              browser&apos;s current demo project.
+              Requests are analyzed by the configured server-side AI service. Do
+              not include credentials or sensitive personal data. Starting a new
+              request replaces this browser&apos;s current draft.
             </div>
             <div className="row between wrap">
               <Button onClick={() => navigate("projects")}>Back</Button>
@@ -465,7 +465,25 @@ export function BriefOverview({
                 <div className="panel-body stack">
                   {project.analysis.deliverables.map((deliverable) => (
                     <div className="req" key={deliverable}>
-                      {deliverable}
+                      <label className="row">
+                        <input
+                          type="checkbox"
+                          checked={project.deliverablesCompleted.includes(
+                            deliverable,
+                          )}
+                          onChange={(e) =>
+                            controller.updateProject((c) => ({
+                              ...c,
+                              deliverablesCompleted: e.target.checked
+                                ? [...c.deliverablesCompleted, deliverable]
+                                : c.deliverablesCompleted.filter(
+                                    (d) => d !== deliverable,
+                                  ),
+                            }))
+                          }
+                        />
+                        {deliverable}
+                      </label>
                     </div>
                   ))}
                 </div>
@@ -515,6 +533,30 @@ export function BriefQuestions({
   navigate: (route: string) => void;
 }) {
   const { project } = controller;
+  const [technicalQuestion, setTechnicalQuestion] = useState("");
+  function askQuestion() {
+    const question = technicalQuestion.trim();
+    if (project.role !== "developer" || !question) return;
+    controller.commitProject(
+      "Technical question raised",
+      question,
+      (current) => ({
+        ...current,
+        questions: [
+          ...current.questions,
+          {
+            id: newId(),
+            name: question,
+            source: "Developer question",
+            answer: "",
+            example: "",
+            why: "Technical clarification",
+          },
+        ],
+      }),
+    );
+    setTechnicalQuestion("");
+  }
   const [answers, setAnswers] = useState(
     () =>
       Object.fromEntries(
@@ -537,6 +579,10 @@ export function BriefQuestions({
     }
     controller.updateProject((current) => ({
       ...current,
+      sentToDeveloper: false,
+      proposal: current.proposal
+        ? { ...current.proposal, status: "draft" }
+        : undefined,
       approved: false,
       reviewCheck: false,
       revision: current.revision + 1,
@@ -546,28 +592,6 @@ export function BriefQuestions({
     }));
     controller.showToast("Answer saved to shared brief");
   }
-  function fillAnswers() {
-    controller.updateProject((current) => ({
-      ...current,
-      approved: false,
-      reviewCheck: false,
-      revision: current.revision + 1,
-      questions: current.questions.map((question) => ({
-        ...question,
-        answer:
-          question.answer || question.example || "To be confirmed manually",
-      })),
-    }));
-    setAnswers(
-      Object.fromEntries(
-        project.questions.map((question) => [
-          question.id,
-          question.answer || question.example || "To be confirmed manually",
-        ]),
-      ),
-    );
-    controller.showToast("Sample answers entered");
-  }
   return (
     <>
       <PageHeading
@@ -576,11 +600,6 @@ export function BriefQuestions({
         description="Answer each question in plain language. Saved responses become part of the shared brief."
         actions={
           <>
-            {project.role === "client" && project.raw === sampleRequest && (
-              <Button small onClick={fillAnswers}>
-                Fill sample answers
-              </Button>
-            )}
             <Button
               primary
               onClick={() =>
@@ -594,6 +613,28 @@ export function BriefQuestions({
           </>
         }
       />
+      {project.role === "developer" && (
+        <section
+          className="panel panel-body stack"
+          style={{ marginBottom: 16 }}
+        >
+          <Field label="Raise a technical question">
+            <textarea
+              value={technicalQuestion}
+              onChange={(e) => setTechnicalQuestion(e.target.value)}
+              maxLength={1000}
+              rows={2}
+            />
+          </Field>
+          <Button
+            primary
+            disabled={!technicalQuestion.trim()}
+            onClick={askQuestion}
+          >
+            Ask client
+          </Button>
+        </section>
+      )}
       <div className="overview-grid">
         <div className="stack">
           {project.questions.map((question, index) => (
@@ -665,281 +706,6 @@ export function BriefQuestions({
   );
 }
 
-export function BriefStudio({
-  controller,
-  navigate,
-}: {
-  controller: BriefController;
-  navigate: (route: string) => void;
-}) {
-  const { project } = controller;
-  const [title, setTitle] = useState(
-    project.blocks.find((block) => block.id === project.selected)?.title || "",
-  );
-  const [body, setBody] = useState(
-    project.blocks.find((block) => block.id === project.selected)?.body || "",
-  );
-  const [button, setButton] = useState(
-    project.blocks.find((block) => block.id === project.selected)?.button || "",
-  );
-  const selected = project.blocks.find(
-    (block) => block.id === project.selected,
-  );
-  function selectBlock(id: string) {
-    const block = project.blocks.find((item) => item.id === id);
-    controller.updateProject((current) => ({ ...current, selected: id }));
-    if (block) {
-      setTitle(block.title);
-      setBody(block.body);
-      setButton(block.button);
-    }
-  }
-  function applyBlock() {
-    if (!selected || !title.trim()) {
-      controller.showToast("Block title is required.");
-      return;
-    }
-    controller.rememberDesign();
-    controller.updateProject((current) => ({
-      ...current,
-      revision: current.revision + 1,
-      approved: false,
-      reviewCheck: false,
-      planReviewed: false,
-      blocks: current.blocks.map((block) =>
-        block.id === current.selected
-          ? { ...block, title: title.trim(), body, button }
-          : block,
-      ),
-    }));
-    controller.showToast("Design changes saved");
-  }
-  function removeBlock() {
-    if (!selected) return;
-    controller.rememberDesign();
-    controller.updateProject((current) => ({
-      ...current,
-      blocks: current.blocks.filter((block) => block.id !== current.selected),
-      selected:
-        current.blocks.find((block) => block.id !== current.selected)?.id || "",
-      revision: current.revision + 1,
-      approved: false,
-    }));
-    controller.showToast("Block removed");
-  }
-  return (
-    <>
-      <PageHeading
-        label="Client Studio"
-        title="Shape your page visually"
-        description="Add, reorder and edit sections without code. Every design change updates the project revision."
-        actions={
-          <>
-            <Button
-              small
-              disabled={!project.designUndo.length}
-              onClick={() => controller.restoreDesign("undo")}
-            >
-              Undo
-            </Button>
-            <Button
-              small
-              disabled={!project.designRedo.length}
-              onClick={() => controller.restoreDesign("redo")}
-            >
-              Redo
-            </Button>
-            <Button primary onClick={() => navigate("review")}>
-              Review scope
-            </Button>
-          </>
-        }
-      />
-      <div className="editor">
-        <aside className="editor-sidebar">
-          <h2>Add blocks</h2>
-          <p className="small muted" style={{ margin: "8px 0 15px" }}>
-            Drag onto the canvas or click to add.
-          </p>
-          <div className="palette">
-            {(
-              [
-                "Hero",
-                "Text",
-                "Form",
-                "Features",
-                "CTA",
-                "Footer",
-              ] as CanvasBlock["type"][]
-            ).map((type, index) => (
-              <button
-                key={type}
-                className="blocktile"
-                draggable
-                onDragStart={(event) =>
-                  event.dataTransfer.setData("text/plain", `palette:${type}`)
-                }
-                onClick={() => controller.addBlock(type)}
-              >
-                <span aria-hidden="true">
-                  {["▧", "≡", "▤", "▦", "◉", "▱"][index]}
-                </span>
-                {type}
-              </button>
-            ))}
-          </div>
-        </aside>
-        <section
-          className="editor-canvas"
-          onDragOver={(event) => event.preventDefault()}
-          onDrop={(event) => {
-            event.preventDefault();
-            const data = event.dataTransfer.getData("text/plain");
-            if (data.startsWith("palette:")) {
-              controller.addBlock(data.slice(8) as CanvasBlock["type"]);
-            } else if (data.startsWith("block:")) {
-              const id = data.slice(6);
-              const index = project.blocks.findIndex(
-                (block) => block.id === id,
-              );
-              if (index >= 0) {
-                controller.rememberDesign();
-                controller.updateProject((current) => {
-                  const blocks = [...current.blocks];
-                  const block = blocks.splice(index, 1)[0];
-                  if (!block) return current;
-                  blocks.push(block);
-                  return {
-                    ...current,
-                    blocks,
-                    selected: id,
-                    revision: current.revision + 1,
-                  };
-                });
-              }
-            }
-          }}
-        >
-          <div className="canvas-top">
-            <div>
-              <span className="label">Page canvas</span>
-              <div className="small muted">{project.title}</div>
-            </div>
-            <div className="tabbar">
-              <Button
-                small
-                primary={project.device === "desktop"}
-                onClick={() =>
-                  controller.updateProject((current) => ({
-                    ...current,
-                    device: "desktop",
-                  }))
-                }
-              >
-                Desktop
-              </Button>
-              <Button
-                small
-                primary={project.device === "mobile"}
-                onClick={() =>
-                  controller.updateProject((current) => ({
-                    ...current,
-                    device: "mobile",
-                  }))
-                }
-              >
-                Mobile
-              </Button>
-            </div>
-          </div>
-          <div
-            className={`canvas-paper ${project.device === "mobile" ? "phone" : ""}`}
-          >
-            {project.blocks.map((block) => (
-              <div
-                key={block.id}
-                draggable
-                className={`pageblock ${block.id === project.selected ? "selected" : ""}`}
-                onDragStart={(event) =>
-                  event.dataTransfer.setData("text/plain", `block:${block.id}`)
-                }
-                onClick={() => selectBlock(block.id)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ")
-                    selectBlock(block.id);
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                {block.type === "Hero" ? (
-                  <div className="sample-hero">
-                    <span className="eyebrow">{block.body}</span>
-                    <h2>{block.title}</h2>
-                    <span className="fakebutton">{block.button}</span>
-                  </div>
-                ) : (
-                  <div className="sample-block">
-                    <h3>{block.title}</h3>
-                    <p className="small">{block.body}</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-        <aside className="inspector">
-          <h2>Block properties</h2>
-          {selected ? (
-            <div className="stack">
-              <Field label="Title">
-                <input
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                />
-              </Field>
-              <Field
-                label={selected.type === "Hero" ? "Eyebrow" : "Description"}
-              >
-                <textarea
-                  rows={3}
-                  value={body}
-                  onChange={(event) => setBody(event.target.value)}
-                />
-              </Field>
-              {selected.type === "Hero" && (
-                <Field label="Button label">
-                  <input
-                    value={button}
-                    onChange={(event) => setButton(event.target.value)}
-                  />
-                </Field>
-              )}
-              <Button primary onClick={applyBlock}>
-                Apply changes
-              </Button>
-              <div className="block-controls">
-                <Button small onClick={() => controller.moveBlock(-1)}>
-                  Move up
-                </Button>
-                <Button small onClick={() => controller.moveBlock(1)}>
-                  Move down
-                </Button>
-              </div>
-              <Button danger onClick={removeBlock}>
-                Remove block
-              </Button>
-            </div>
-          ) : (
-            <p className="small muted">
-              Choose a section or add one from the palette.
-            </p>
-          )}
-        </aside>
-      </div>
-    </>
-  );
-}
-
 export function BriefReview({
   controller,
   navigate,
@@ -959,13 +725,15 @@ export function BriefReview({
       project.role !== "client" ||
       open ||
       !project.reviewCheck ||
-      !project.blocks.length ||
+      !allPages(project).some((page) => page.blocks.length) ||
+      !project.pageScopeConfirmed ||
       project.approved
     )
       return;
     controller.updateProject((current) => ({
       ...current,
       approved: true,
+      sentToDeveloper: true,
       history: [
         {
           label: "Scope approved",
@@ -975,7 +743,9 @@ export function BriefReview({
         ...current.history,
       ],
     }));
-    controller.showToast("Scope approved. Export is now unlocked.");
+    controller.showToast(
+      "Scope approved and marked ready for developer review in this local workspace.",
+    );
   }
   return (
     <>
@@ -1031,6 +801,15 @@ export function BriefReview({
                 {project.approved ? "Approved" : open ? "Blocked" : "Ready"}
               </Pill>
             </div>
+            <p className="small">
+              {allPages(project).length} pages ·{" "}
+              {project.pageScopeConfirmed ? "Confirmed" : "Needs confirmation"}
+            </p>
+            {!project.pageScopeConfirmed && (
+              <Button onClick={() => navigate("scope")}>
+                Confirm page scope
+              </Button>
+            )}
             <label className="row" style={{ alignItems: "start" }}>
               <input
                 type="checkbox"
@@ -1055,11 +834,14 @@ export function BriefReview({
                 project.approved ||
                 open > 0 ||
                 !project.reviewCheck ||
-                !project.blocks.length
+                !allPages(project).some((page) => page.blocks.length) ||
+                !project.pageScopeConfirmed
               }
               onClick={approve}
             >
-              {project.approved ? "Scope approved" : "Approve scope"}
+              {project.approved
+                ? "Scope approved"
+                : "Approve & send to developer"}
             </Button>
           </div>
         </aside>
@@ -1109,7 +891,7 @@ export function BriefRequirements({
         description="Review confirmed facts against the source request, then resolve missing details with the client."
         actions={
           <Button primary onClick={() => navigate("technical")}>
-            Draft technical plan
+            Draft project proposal
           </Button>
         }
       />
@@ -1185,122 +967,6 @@ export function BriefRequirements({
           unresolved.
         </div>
       )}
-    </>
-  );
-}
-
-export function BriefTechnical({
-  controller,
-  navigate,
-}: {
-  controller: BriefController;
-  navigate: (route: string) => void;
-}) {
-  const { project } = controller;
-  const open = project.questions.filter(
-    (question) => !question.answer.trim(),
-  ).length;
-  const isEvent = project.requirements.some((requirement) =>
-    requirement.name.toLowerCase().includes("registration"),
-  );
-  const fields = project.questions.find(
-    (question) => question.id === "q1",
-  )?.answer;
-  const safeFields =
-    fields && isEvent
-      ? fields
-          .split(/,| and /)
-          .map((field) => field.trim())
-          .filter(Boolean)
-          .slice(0, 6)
-      : [];
-  const model = isEvent
-    ? `Registration {\n  id: string\n  eventId: string\n${safeFields.length ? safeFields.map((field) => `  ${field.replace(/[^a-zA-Z0-9]/g, "_").toLowerCase()}: string`).join("\n") : "  // Fields pending client confirmation"}\n}\n\n// Validate approved fields on server`
-    : "Resource {\n  id: string\n  // Define fields after clarification\n}";
-  return (
-    <>
-      <PageHeading
-        label="Technical plan"
-        title="Implementation draft"
-        description="Proposed APIs, data model and acceptance tests. Treat every unresolved detail as a blocker."
-        actions={
-          <Button primary onClick={() => navigate("handoff")}>
-            Shared brief
-          </Button>
-        }
-      />
-      <div className="notice" style={{ marginBottom: 20 }}>
-        {project.approved
-          ? "Scope approved. The technical draft still needs developer review."
-          : open
-            ? `Awaiting ${open} client answer${open === 1 ? "" : "s"}. Technical suggestions are draft only.`
-            : "Client questions are answered. Scope approval is still required."}
-      </div>
-      <div className="detail-grid">
-        <section className="panel">
-          <div className="panel-head">
-            <h2>API design</h2>
-            <Pill>Proposed</Pill>
-          </div>
-          <div className="panel-body stack">
-            <div className="api">
-              <span className="api-method">POST</span>{" "}
-              <code className="mono">
-                {isEvent ? "/api/registrations" : "/api/[resource]"}
-              </code>
-            </div>
-            <div className="api">
-              <span className="api-method">GET</span>{" "}
-              <code className="mono">
-                {isEvent ? "/api/events/:id" : "/api/[resource]/:id"}
-              </code>
-            </div>
-            <h3>Draft data model</h3>
-            <pre className="code">{model}</pre>
-          </div>
-        </section>
-        <section className="stack">
-          <div className="card stack">
-            <h2>Acceptance criteria</h2>
-            <ul className="checklist">
-              <li>
-                <span className="check">1</span>Only source-supported
-                requirements are confirmed.
-              </li>
-              <li>
-                <span className="check">2</span>Required form fields match
-                client-approved answers.
-              </li>
-              <li>
-                <span className="check">3</span>Missing or invalid inputs
-                display a clear error.
-              </li>
-              <li>
-                <span className="check">4</span>Final scope approval is required
-                before export.
-              </li>
-            </ul>
-          </div>
-          <div className="card stack">
-            <h2>Developer review</h2>
-            <label className="row" style={{ alignItems: "start" }}>
-              <input
-                type="checkbox"
-                checked={project.planReviewed}
-                onChange={(event) =>
-                  controller.updateProject((current) => ({
-                    ...current,
-                    planReviewed: event.target.checked,
-                  }))
-                }
-              />
-              <span className="small">
-                I have reviewed the proposed endpoints and tests.
-              </span>
-            </label>
-          </div>
-        </section>
-      </div>
     </>
   );
 }

@@ -12,6 +12,7 @@ import type {
 } from "@/features/brief/types";
 import { analyzeBrief, BriefApiError } from "@/api/briefs";
 import { loadDraft, saveDraft } from "@/utils/indexed-db";
+import { allPages, proposePages } from "@/features/editor/studio-model";
 import { useBriefStore } from "@/store/brief-store";
 
 export function useBriefProject() {
@@ -126,6 +127,10 @@ export function useBriefProject() {
       if (next === current) return current;
       return {
         ...next,
+        sentToDeveloper: false,
+        proposal: next.proposal
+          ? { ...next.proposal, status: "draft" }
+          : undefined,
         revision: current.revision + 1,
         approved: false,
         reviewCheck: false,
@@ -182,16 +187,8 @@ export function useBriefProject() {
         controller.signal,
       );
       updateProject((current) => {
-        const generatedBlocks =
-          analysis.deliverables.length > 0
-            ? analysis.deliverables.map((deliverable, index) => ({
-                id: `d${index + 1}`,
-                type: index === 0 ? ("Hero" as const) : ("Text" as const),
-                title: deliverable,
-                body: "Generated deliverable",
-                button: "",
-              }))
-            : [];
+        const pages = proposePages(analysis);
+        const generatedBlocks = pages[0]?.blocks ?? [];
         return {
           ...createDefaultProject(),
           role: current.role,
@@ -214,6 +211,9 @@ export function useBriefProject() {
             why: item.reason,
           })),
           blocks: generatedBlocks,
+          designPages: pages,
+          activePageId: pages[0]?.id,
+          pageScopeConfirmed: false,
           deliverablesCompleted: [],
           selected: generatedBlocks[0]?.id || "",
           revision: current.revision + 1,
@@ -252,6 +252,8 @@ export function useBriefProject() {
       const snapshot: DesignSnapshot = {
         blocks: current.blocks,
         selected: current.selected,
+        designPages: allPages(current),
+        activePageId: current.activePageId,
       };
       return {
         ...current,
@@ -274,11 +276,20 @@ export function useBriefProject() {
       const currentSnapshot: DesignSnapshot = {
         blocks: current.blocks,
         selected: current.selected,
+        designPages: allPages(current),
+        activePageId: current.activePageId,
       };
       return {
         ...current,
+        sentToDeveloper: false,
+        proposal: current.proposal
+          ? { ...current.proposal, status: "draft" }
+          : undefined,
+        pageScopeConfirmed: false,
         blocks: snapshot.blocks,
         selected: snapshot.selected,
+        designPages: snapshot.designPages,
+        activePageId: snapshot.activePageId,
         approved: false,
         reviewCheck: false,
         planReviewed: false,
@@ -303,8 +314,8 @@ export function useBriefProject() {
       (current) => {
         const templates: Record<CanvasBlock["type"], [string, string, string]> =
           {
-            Hero: ["Your event starts here", "Event website", "Register"],
-            Text: ["About the event", "Add a short description.", ""],
+            Hero: ["Your headline", "Add a short introduction.", "Learn more"],
+            Text: ["About", "Add a short description.", ""],
             Form: ["Registration form", "Fields to confirm", ""],
             Features: ["Highlights", "Add key features or benefits.", ""],
             CTA: ["Join us", "Add a call to action.", ""],
@@ -329,6 +340,7 @@ export function useBriefProject() {
   }
 
   function moveBlock(offset: number) {
+    rememberDesign();
     commitProject("Design reordered", "Moved selected section", (current) => {
       const index = current.blocks.findIndex(
         (block) => block.id === current.selected,
@@ -362,6 +374,9 @@ export function useBriefProject() {
               requirements: project.requirements,
               questions: project.questions,
               deliverablesCompleted: project.deliverablesCompleted,
+              pages: allPages(project),
+              clientDetails: project.clientDetails,
+              proposal: project.proposal,
               blocks: project.blocks,
               technicalReview: project.planReviewed,
             },
@@ -480,12 +495,28 @@ function buildBriefMarkdown(project: BriefProject): string {
       : ["- None"]),
     "",
     "## Visual design",
-    ...(project.blocks.length
-      ? project.blocks.map(
-          (block) =>
-            `- ${block.type}: ${block.title}${block.body ? ` — ${block.body}` : ""}`,
-        )
+    ...(allPages(project).length
+      ? allPages(project).flatMap((page) => [
+          `### ${page.name} (${project.pageScopeConfirmed ? "page scope confirmed" : "proposed page"})`,
+          ...page.blocks.map(
+            (block) =>
+              `- ${block.type}: ${block.title}${block.body ? ` — ${block.body}` : ""}`,
+          ),
+        ])
       : ["- No canvas sections"]),
   ];
+  if (project.proposal) {
+    const p = project.proposal;
+    lines.push(
+      "",
+      `## Project proposal (${p.status})`,
+      p.scope,
+      `Cost: ${p.cost || "Not set"} INR; Delivery: ${p.days || "Not set"} days; Advance: ${p.advance || "Not set"}%`,
+      `Stack: ${p.stack}`,
+      ...p.milestones.map((m) => `- ${m.name}: ${m.days} days`),
+      `Risks: ${p.risks}`,
+      `Terms: ${p.terms}`,
+    );
+  }
   return lines.join("\n");
 }
