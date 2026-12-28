@@ -97,6 +97,22 @@ export function reorderBlocks(
   return next;
 }
 
+/** Insert at an explicit boundary. A drop next to itself is a no-op. */
+export function moveBlockAt(
+  blocks: CanvasBlock[],
+  source: string,
+  target: string,
+  edge: "before" | "after",
+): CanvasBlock[] {
+  const block = blocks.find((item) => item.id === source);
+  if (!block || source === target || !blocks.some((item) => item.id === target))
+    return blocks;
+  const next = blocks.filter((item) => item.id !== source);
+  const index = next.findIndex((item) => item.id === target);
+  next.splice(index + (edge === "after" ? 1 : 0), 0, block);
+  return next.every((item, i) => item === blocks[i]) ? blocks : next;
+}
+
 function makeBlock(
   type: CanvasBlock["type"],
   title: string,
@@ -161,6 +177,7 @@ export function proposePages(analysis: BriefAnalysis): DesignPage[] {
   for (const value of analysis.deliverables) {
     const match = value.match(/^(.{1,55}?)\s+page\b/i);
     const name = match?.[1]?.trim();
+    if (name && /^(home|landing)$/i.test(name)) continue;
     if (
       name &&
       !pages.some((page) => page.name.toLowerCase() === name.toLowerCase())

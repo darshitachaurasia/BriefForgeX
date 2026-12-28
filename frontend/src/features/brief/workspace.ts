@@ -24,6 +24,7 @@ export function archiveActive(
 }
 
 export function defaultWorkspaceRoute(project: BriefProject): string {
+  if (!hasProject(project) && !project.roleChosen) return "welcome";
   if (project.role === "developer")
     return hasProject(project) ? "technical" : "projects";
   return hasProject(project) ? "brief" : "intake";

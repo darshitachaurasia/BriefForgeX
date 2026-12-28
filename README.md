@@ -8,6 +8,7 @@ Use Node 24 and npm 11 at the project root.
 
 ```powershell
 npm ci
+npm run prisma:generate -w backend
 Copy-Item .env.example .env
 npm run dev
 ```

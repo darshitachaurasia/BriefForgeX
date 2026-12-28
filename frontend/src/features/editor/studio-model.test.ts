@@ -5,6 +5,7 @@ import {
   allPages,
   proposePages,
   reorderBlocks,
+  moveBlockAt,
   switchPage,
 } from "./studio-model";
 import type { BriefAnalysis } from "@bfx/shared";
@@ -59,4 +60,25 @@ describe("studio page scope", () => {
     );
     expect(blocks[0]?.type).toBe("Hero");
   });
+});
+
+it("inserts sections at explicit drop boundaries and preserves no-op identity", () => {
+  const original = proposePages(analysis)[0]!.blocks;
+  const a = original[0]!;
+  const b = original[1]!;
+  const c = { ...a, id: "third" };
+  const blocks = [a, b, c];
+  expect(moveBlockAt(blocks, a.id, c.id, "after")).toEqual([b, c, a]);
+  expect(moveBlockAt(blocks, c.id, a.id, "before")).toEqual([c, a, b]);
+  expect(moveBlockAt(blocks, a.id, b.id, "before")).toBe(blocks);
+  expect(moveBlockAt(blocks, a.id, "missing", "after")).toBe(blocks);
+});
+
+it("does not propose a duplicate landing page beside Home", () => {
+  expect(
+    proposePages({
+      ...analysis,
+      deliverables: ["Landing page", "Home page", "Contact page"],
+    }).map((p) => p.name),
+  ).toEqual(["Home", "Event details", "Registration", "Contact"]);
 });

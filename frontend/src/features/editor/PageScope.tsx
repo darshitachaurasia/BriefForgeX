@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PanelsTopLeft, UserRound, Plus, Eye } from "lucide-react";
 import {
   Button,
   Field,
@@ -30,14 +31,16 @@ export function PageScope({
         description="Review these suggestions, add or rename pages, and confirm the actual page scope."
         actions={
           <Button primary onClick={() => navigate("studio")}>
-            View design
+            <Eye size={17} /> View design
           </Button>
         }
       />
       <div className="overview-grid">
         <section className="panel">
           <div className="panel-head">
-            <h2>Website pages</h2>
+            <h2 className="icon-heading">
+              <PanelsTopLeft size={19} /> Website pages
+            </h2>
             <Pill kind={project.pageScopeConfirmed ? "done" : "open"}>
               {project.pageScopeConfirmed
                 ? "Confirmed"
@@ -134,7 +137,9 @@ export function PageScope({
                       placeholder="e.g. Contact"
                     />
                   </Field>
-                  <Button type="submit">Add page</Button>
+                  <Button type="submit">
+                    <Plus size={17} /> Add page
+                  </Button>
                 </form>
                 <Button
                   primary
@@ -161,7 +166,9 @@ export function PageScope({
         </section>
         <section className="panel">
           <div className="panel-head">
-            <h2>Client details</h2>
+            <h2 className="icon-heading">
+              <UserRound size={19} /> Client details
+            </h2>
           </div>
           <div className="panel-body stack">
             {(

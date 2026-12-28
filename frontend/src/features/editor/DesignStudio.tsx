@@ -1,5 +1,29 @@
 import { useRef, useState } from "react";
-import type { CSSProperties, DragEvent } from "react";
+import type { CSSProperties, DragEvent, PointerEvent } from "react";
+import {
+  GripVertical,
+  CheckCircle2,
+  ChevronDown,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  Plus,
+  Undo2,
+  Redo2,
+  Monitor,
+  Smartphone,
+  SlidersHorizontal,
+  Layers,
+  Bell,
+  Trash2,
+  LayoutTemplate,
+  Type,
+  ListChecks,
+  FormInput,
+  MousePointerClick,
+  PanelBottom,
+} from "lucide-react";
 import { Button, Pill } from "@/components/common/BriefPrimitives";
 import type { useBriefProject } from "@/features/brief/hooks/use-brief-project";
 import type {
@@ -10,7 +34,7 @@ import type {
 import {
   allPages,
   elementStyle,
-  reorderBlocks,
+  moveBlockAt,
   switchPage,
 } from "./studio-model";
 
@@ -23,6 +47,15 @@ const blockTypes: CanvasBlock["type"][] = [
   "CTA",
   "Footer",
 ];
+
+const elementIcons = {
+  Hero: LayoutTemplate,
+  Text: Type,
+  Features: ListChecks,
+  Form: FormInput,
+  CTA: MousePointerClick,
+  Footer: PanelBottom,
+};
 
 function InlineText({
   value,
@@ -109,15 +142,103 @@ export function DesignCanvas({
     field: "title" | "body" | "button",
     value: string,
   ) => void;
-  onDropBlock?: (id: string, target: string) => void;
+  onDropBlock?: (id: string, target: string, edge: "before" | "after") => void;
   onAdd?: (type: CanvasBlock["type"]) => void;
 }) {
-  function drop(event: DragEvent, target: string) {
+  type DropTarget = { id: string; edge: "before" | "after" };
+  type PointerDrag = {
+    id: string;
+    pointerId: number;
+    x: number;
+    y: number;
+    active: boolean;
+    target: DropTarget | null;
+  };
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const pointer = useRef<PointerDrag | null>(null);
+  const [dragging, setDragging] = useState<{
+    id: string;
+    x: number;
+    y: number;
+    target: DropTarget | null;
+  } | null>(null);
+  function targetAt(x: number, y: number, id: string): DropTarget | null {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const bounds = canvas.getBoundingClientRect();
+    if (
+      x < bounds.left - 24 ||
+      x > bounds.right + 24 ||
+      y < bounds.top - 24 ||
+      y > bounds.bottom + 24
+    )
+      return null;
+    const sections = [
+      ...canvas.querySelectorAll<HTMLElement>("[data-canvas-block]"),
+    ].filter((section) => section.dataset.canvasBlock !== id);
+    for (const section of sections) {
+      const rect = section.getBoundingClientRect();
+      if (y < rect.top + rect.height / 2)
+        return { id: section.dataset.canvasBlock!, edge: "before" };
+    }
+    const last = sections.at(-1);
+    return last ? { id: last.dataset.canvasBlock!, edge: "after" } : null;
+  }
+  function begin(event: PointerEvent<HTMLButtonElement>, id: string) {
+    if (!editable || event.button !== 0 || pointer.current) return;
     event.preventDefault();
     event.stopPropagation();
+    onSelect(id, "block");
+    pointer.current = {
+      id,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      active: false,
+      target: null,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function track(event: PointerEvent<HTMLButtonElement>) {
+    const current = pointer.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    if (
+      !current.active &&
+      Math.hypot(event.clientX - current.x, event.clientY - current.y) < 5
+    )
+      return;
+    current.active = true;
+    current.target = targetAt(event.clientX, event.clientY, current.id);
+    setDragging({
+      id: current.id,
+      x: event.clientX,
+      y: event.clientY,
+      target: current.target,
+    });
+    if (event.clientY > window.innerHeight - 70) window.scrollBy(0, 18);
+    else if (event.clientY < 100) window.scrollBy(0, -18);
+  }
+  function finish(event: PointerEvent<HTMLButtonElement>, cancel = false) {
+    const current = pointer.current;
+    if (!current || current.pointerId !== event.pointerId) return;
+    pointer.current = null;
+    setDragging(null);
+    const target =
+      current.active && !cancel
+        ? targetAt(event.clientX, event.clientY, current.id)
+        : null;
+    if (target) onDropBlock(current.id, target.id, target.edge);
+  }
+  function adjacent(id: string, offset: -1 | 1) {
+    const index = blocks.findIndex((item) => item.id === id);
+    const target = blocks[index + offset];
+    if (target) onDropBlock(id, target.id, offset === -1 ? "before" : "after");
+  }
+  function drop(event: DragEvent) {
     if (!editable) return;
+    event.preventDefault();
+    event.stopPropagation();
     const data = event.dataTransfer.getData("text/plain");
-    if (data.startsWith("block:")) onDropBlock(data.slice(6), target);
     if (
       data.startsWith("palette:") &&
       blockTypes.includes(data.slice(8) as CanvasBlock["type"])
@@ -126,17 +247,18 @@ export function DesignCanvas({
   }
   return (
     <div
-      className="studio-site"
+      ref={canvasRef}
+      className={`studio-site ${editable ? "editing-site" : ""} ${dragging ? "is-dragging" : ""}`}
       onDragOver={(e) => {
         if (editable) e.preventDefault();
       }}
-      onDrop={(e) => drop(e, blocks.at(-1)?.id ?? "")}
+      onDrop={drop}
     >
       <div className="site-nav">
         <strong>{title || "Untitled project"}</strong>
         <span>Website preview</span>
       </div>
-      {blocks.map((block) => {
+      {blocks.map((block, index) => {
         const selectedBlock = editable && block.id === selected;
         const text = (key: "title" | "body" | "button", className: string) => (
           <InlineText
@@ -151,29 +273,96 @@ export function DesignCanvas({
         return (
           <section
             key={block.id}
-            className={`live-block type-${block.type.toLowerCase()} ${selectedBlock && element === "block" ? "block-selected" : ""}`}
+            data-canvas-block={block.id}
+            className={`live-block type-${block.type.toLowerCase()} ${selectedBlock && element === "block" ? "block-selected" : ""} ${dragging?.id === block.id ? "drag-source" : ""} ${dragging?.target?.id === block.id ? "drop-" + dragging.target.edge : ""}`}
             style={block.style ? cssStyle(block.style) : undefined}
             onClick={() => onSelect(block.id, "block")}
             onDragOver={(e) => {
               if (editable) e.preventDefault();
             }}
-            onDrop={(e) => drop(e, block.id)}
+            onDrop={drop}
           >
             {editable && (
-              <button
-                type="button"
-                className="drag-handle"
-                draggable
-                onDragStart={(e) =>
-                  e.dataTransfer.setData("text/plain", `block:${block.id}`)
-                }
-                aria-label={`Drag ${block.title} to reorder`}
+              <div
+                className="block-toolbar"
+                onClick={(event) => event.stopPropagation()}
               >
-                ⠿
-              </button>
+                <button
+                  type="button"
+                  className="drag-handle"
+                  title="Drag section to reorder"
+                  aria-label={`Drag ${block.title} to reorder`}
+                  onPointerDown={(event) => begin(event, block.id)}
+                  onPointerMove={track}
+                  onPointerUp={(event) => finish(event)}
+                  onPointerCancel={(event) => finish(event, true)}
+                  onLostPointerCapture={(event) => finish(event, true)}
+                  onKeyDown={(event) => {
+                    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                      event.preventDefault();
+                      adjacent(block.id, event.key === "ArrowUp" ? -1 : 1);
+                    }
+                  }}
+                  onClick={() => onSelect(block.id, "block")}
+                >
+                  <GripVertical size={18} />
+                  <span>Move</span>
+                </button>
+                {selectedBlock && (
+                  <>
+                    <button
+                      type="button"
+                      className="block-move"
+                      aria-label="Move section up"
+                      title="Move up"
+                      disabled={index === 0}
+                      onClick={() => adjacent(block.id, -1)}
+                    >
+                      <ArrowUp size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="block-move"
+                      aria-label="Move section down"
+                      title="Move down"
+                      disabled={index === blocks.length - 1}
+                      onClick={() => adjacent(block.id, 1)}
+                    >
+                      <ArrowDown size={16} />
+                    </button>
+                  </>
+                )}
+              </div>
             )}
             {text("title", "live-title")}
-            {text("body", "live-body")}
+            {block.type === "Features" && block.body.includes(" · ") ? (
+              <div className="live-feature-grid">
+                {block.body.split(" · ").map((item, index) => (
+                  <div className="live-feature" key={index}>
+                    <CheckCircle2 size={22} />
+                    <InlineText
+                      value={item}
+                      editable={editable}
+                      className={`live-feature-text ${selectedBlock && element === "body" ? "element-selected" : ""}`}
+                      style={cssStyle(elementStyle(block, "body"))}
+                      onSelect={() => onSelect(block.id, "body")}
+                      onSave={(value) =>
+                        onText(
+                          block.id,
+                          "body",
+                          block.body
+                            .split(" · ")
+                            .map((entry, i) => (i === index ? value : entry))
+                            .join(" · "),
+                        )
+                      }
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              text("body", "live-body")
+            )}
             {block.type === "Form" && (
               <div className="preview-form" aria-label="Proposed form fields">
                 <span>Name</span>
@@ -189,6 +378,16 @@ export function DesignCanvas({
           </section>
         );
       })}
+      {dragging && (
+        <div
+          className="drag-ghost"
+          style={{ left: dragging.x + 14, top: dragging.y + 12 }}
+          aria-hidden="true"
+        >
+          <GripVertical size={16} />
+          {blocks.find((item) => item.id === dragging.id)?.type} section
+        </div>
+      )}
       {!blocks.length && (
         <div className="studio-empty">
           {editable
@@ -251,14 +450,19 @@ export function DesignStudio({
           },
     );
   }
-  function move(id: string, target: string) {
-    if (!editable || id === target) return;
+  function move(id: string, target: string, edge: "before" | "after") {
+    if (
+      !editable ||
+      moveBlockAt(project.blocks, id, target, edge) === project.blocks
+    )
+      return;
     controller.rememberDesign();
     controller.commitProject("Design reordered", "Moved block", (current) => ({
       ...current,
-      blocks: reorderBlocks(current.blocks, id, target),
+      blocks: moveBlockAt(current.blocks, id, target, edge),
       selected: id,
     }));
+    setElement("block");
   }
   function remove() {
     if (!block || !editable) return;
@@ -290,19 +494,28 @@ export function DesignStudio({
           <div className="row wrap">
             {editable && (
               <Button primary onClick={() => setPalette((p) => !p)}>
-                ＋ Elements
+                <Plus size={18} /> Elements
               </Button>
             )}
             <Button onClick={() => setPreview((p) => !p)}>
-              {preview ? "Exit preview" : "Preview"}
+              <Eye size={18} /> {preview ? "Exit preview" : "Preview"}
             </Button>
           </div>
         </div>
         <div className="studio-proposed">
-          ✧{" "}
-          {project.approved
-            ? "Client-approved design"
-            : "Starter design · proposed, not yet approved"}
+          <span>
+            {project.approved
+              ? "Client-approved design"
+              : "Starter design · proposed, not yet approved"}
+          </span>
+          {!project.approved && (
+            <button
+              className="status-questions"
+              onClick={() => navigate("questions")}
+            >
+              <Bell size={15} /> {open} open questions <ArrowRight size={15} />
+            </button>
+          )}
         </div>
         {!editable && (
           <div className="row wrap studio-page-tabs">
@@ -329,23 +542,26 @@ export function DesignStudio({
               </Button>
             </div>
             <div className="palette-grid">
-              {blockTypes.map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  draggable
-                  onDragStart={(e) =>
-                    e.dataTransfer.setData("text/plain", `palette:${type}`)
-                  }
-                  onClick={() => {
-                    if (page) controller.addBlock(type);
-                    else navigate("scope");
-                    setPalette(false);
-                  }}
-                >
-                  {type}
-                </button>
-              ))}
+              {blockTypes.map((type) => {
+                const Icon = elementIcons[type];
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    draggable
+                    onDragStart={(e) =>
+                      e.dataTransfer.setData("text/plain", `palette:${type}`)
+                    }
+                    onClick={() => {
+                      if (page) controller.addBlock(type);
+                      else navigate("scope");
+                      setPalette(false);
+                    }}
+                  >
+                    <Icon size={23} /> {type}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
@@ -358,14 +574,14 @@ export function DesignStudio({
                   disabled={!project.designUndo.length}
                   onClick={() => controller.restoreDesign("undo")}
                 >
-                  Undo
+                  <Undo2 size={15} /> Undo
                 </Button>
                 <Button
                   small
                   disabled={!project.designRedo.length}
                   onClick={() => controller.restoreDesign("redo")}
                 >
-                  Redo
+                  <Redo2 size={15} /> Redo
                 </Button>
               </>
             )}
@@ -376,14 +592,14 @@ export function DesignStudio({
               primary={device === "desktop"}
               onClick={() => setDevice("desktop")}
             >
-              Desktop
+              <Monitor size={15} /> Desktop
             </Button>
             <Button
               small
               primary={device === "mobile"}
               onClick={() => setDevice("mobile")}
             >
-              Mobile
+              <Smartphone size={15} /> Mobile
             </Button>
           </div>
         </div>
@@ -408,7 +624,9 @@ export function DesignStudio({
       <aside className="studio-right">
         {editable && !preview ? (
           <section className="studio-panel panel">
-            <h2>Design</h2>
+            <h2 className="icon-heading">
+              <SlidersHorizontal size={19} /> Design
+            </h2>
             <div className="studio-segment">
               <button
                 className={tab === "properties" ? "active" : ""}
@@ -420,19 +638,44 @@ export function DesignStudio({
                 className={tab === "layers" ? "active" : ""}
                 onClick={() => setTab("layers")}
               >
-                Layers
+                <Layers size={15} /> Layers
               </button>
             </div>
             {tab === "layers" ? (
               <div className="stack">
-                {project.blocks.map((b) => (
-                  <button
-                    className={`layer-row ${b.id === project.selected ? "active" : ""}`}
-                    key={b.id}
-                    onClick={() => select(b.id, "block")}
-                  >
-                    {b.type} · {b.title || "Untitled"}
-                  </button>
+                {project.blocks.map((b, i) => (
+                  <div className="layer-line" key={b.id}>
+                    <button
+                      className={`layer-row ${b.id === project.selected ? "active" : ""}`}
+                      onClick={() => select(b.id, "block")}
+                    >
+                      {b.type} · {b.title || "Untitled"}
+                    </button>
+                    <button
+                      type="button"
+                      className="layer-move"
+                      title="Move up"
+                      aria-label={`Move ${b.title} up`}
+                      disabled={i === 0}
+                      onClick={() =>
+                        move(b.id, project.blocks[i - 1]!.id, "before")
+                      }
+                    >
+                      <ArrowUp size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="layer-move"
+                      title="Move down"
+                      aria-label={`Move ${b.title} down`}
+                      disabled={i === project.blocks.length - 1}
+                      onClick={() =>
+                        move(b.id, project.blocks[i + 1]!.id, "after")
+                      }
+                    >
+                      <ArrowDown size={15} />
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : block && style ? (
@@ -472,7 +715,12 @@ export function DesignStudio({
                   Text color
                   <input
                     type="color"
-                    value={style.color || "#12110e"}
+                    value={
+                      style.color ||
+                      (block.type === "Hero" && element !== "button"
+                        ? "#ffffff"
+                        : "#173b32")
+                    }
                     onChange={(e) => updateStyle({ color: e.target.value })}
                   />
                 </label>
@@ -480,31 +728,68 @@ export function DesignStudio({
                   Fill
                   <input
                     type="color"
-                    value={style.background || "#f1ede3"}
+                    value={
+                      style.background ||
+                      (element === "button"
+                        ? "#dcefe1"
+                        : block.type === "Hero"
+                          ? "#173b32"
+                          : "#ffffff")
+                    }
                     onChange={(e) =>
                       updateStyle({ background: e.target.value })
                     }
                   />
                 </label>
-                {numberFields.map(([key, label, min, max]) => (
-                  <label key={key}>
-                    {label}
-                    <input
-                      type="number"
-                      min={min}
-                      max={max}
-                      value={style[key]}
-                      onChange={(e) =>
-                        updateStyle({
-                          [key]: Math.min(
-                            max,
-                            Math.max(min, Number(e.target.value)),
-                          ),
-                        })
-                      }
-                    />
-                  </label>
-                ))}
+                <div className="studio-number-grid">
+                  {numberFields
+                    .filter(([key]) => key === "fontSize" || key === "margin")
+                    .map(([key, label, min, max]) => (
+                      <label key={key}>
+                        {label}
+                        <input
+                          type="number"
+                          min={min}
+                          max={max}
+                          value={style[key]}
+                          onChange={(e) =>
+                            updateStyle({
+                              [key]: Math.min(
+                                max,
+                                Math.max(min, Number(e.target.value)),
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  {numberFields
+                    .filter(([key]) => key === "paddingY" || key === "paddingX")
+                    .map(([key, , min, max]) => (
+                      <label key={key}>
+                        {key === "paddingY" ? "Padding V" : "Padding H"}
+                        <input
+                          aria-label={
+                            key === "paddingY"
+                              ? "Vertical padding"
+                              : "Horizontal padding"
+                          }
+                          type="number"
+                          min={min}
+                          max={max}
+                          value={style[key]}
+                          onChange={(e) =>
+                            updateStyle({
+                              [key]: Math.min(
+                                max,
+                                Math.max(min, Number(e.target.value)),
+                              ),
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                </div>
                 <label>
                   Alignment
                   <select
@@ -520,40 +805,64 @@ export function DesignStudio({
                     <option value="right">Right</option>
                   </select>
                 </label>
-                <div className="row wrap">
-                  <Button
-                    small
-                    primary={style.bold}
-                    onClick={() => updateStyle({ bold: !style.bold })}
-                  >
-                    B
-                  </Button>
-                  <Button
-                    small
-                    primary={style.italic}
-                    onClick={() => updateStyle({ italic: !style.italic })}
-                  >
-                    I
-                  </Button>
-                  <Button
-                    small
-                    primary={style.underline}
-                    onClick={() => updateStyle({ underline: !style.underline })}
-                  >
-                    U
-                  </Button>
-                </div>
-                <div className="row wrap">
-                  <Button small onClick={() => controller.moveBlock(-1)}>
-                    Move up
-                  </Button>
-                  <Button small onClick={() => controller.moveBlock(1)}>
-                    Move down
-                  </Button>
+                <div className="row between wrap">
+                  <div className="row style-format">
+                    <Button
+                      small
+                      primary={style.bold}
+                      onClick={() => updateStyle({ bold: !style.bold })}
+                    >
+                      B
+                    </Button>
+                    <Button
+                      small
+                      primary={style.italic}
+                      onClick={() => updateStyle({ italic: !style.italic })}
+                    >
+                      I
+                    </Button>
+                    <Button
+                      small
+                      primary={style.underline}
+                      onClick={() =>
+                        updateStyle({ underline: !style.underline })
+                      }
+                    >
+                      U
+                    </Button>
+                  </div>
                   <Button small danger onClick={remove}>
-                    Delete
+                    <Trash2 size={15} /> Delete
                   </Button>
                 </div>
+                <details className="studio-sizing">
+                  <summary>
+                    Width & height <ChevronDown size={15} />
+                  </summary>
+                  <div className="studio-number-grid">
+                    {numberFields
+                      .filter(([key]) => key === "width" || key === "minHeight")
+                      .map(([key, label, min, max]) => (
+                        <label key={key}>
+                          {label}
+                          <input
+                            type="number"
+                            min={min}
+                            max={max}
+                            value={style[key]}
+                            onChange={(e) =>
+                              updateStyle({
+                                [key]: Math.min(
+                                  max,
+                                  Math.max(min, Number(e.target.value)),
+                                ),
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                  </div>
+                </details>
               </div>
             ) : (
               <p className="small muted">
@@ -573,7 +882,9 @@ export function DesignStudio({
         )}
         <section className="studio-panel panel decision-card">
           <div className="row between">
-            <h2>Decisions needed</h2>
+            <h2 className="icon-heading">
+              <Bell size={19} /> Decisions needed
+            </h2>
             <span className="question-count">
               {open + (project.pageScopeConfirmed ? 0 : 1)}
             </span>

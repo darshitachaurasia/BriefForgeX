@@ -61,7 +61,8 @@ export const useBriefStore = create<BriefStore>((set) => ({
   updateProject: (updater) =>
     set((state) => ({ project: updater(state.project) })),
   setHydrated: (hydrated) => set({ hydrated }),
-  setRole: (role) => set((state) => ({ project: { ...state.project, role } })),
+  setRole: (role) =>
+    set((state) => ({ project: { ...state.project, role, roleChosen: true } })),
   setTheme: (theme) =>
     set((state) => ({ project: { ...state.project, theme } })),
   toggleTheme: () =>

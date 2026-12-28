@@ -198,6 +198,7 @@ export function useBriefProject() {
       useBriefStore.getState().startProject({
         ...createDefaultProject(),
         role: current.role,
+        roleChosen: true,
         theme: current.theme,
         title: analysis.projectTitle,
         raw: analysis.originalRequest,

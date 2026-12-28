@@ -1,5 +1,23 @@
 import { useState } from "react";
 import {
+  ArrowRight,
+  UsersRound,
+  Code2,
+  FileText,
+  MessageCircle,
+  PanelsTopLeft,
+  ClipboardCheck,
+  Sparkles,
+  FolderOpen,
+  Plus,
+  Lightbulb,
+  ShieldCheck,
+  CheckCircle2,
+  Copy,
+  ArrowUpRight,
+  CircleHelp,
+} from "lucide-react";
+import {
   Button,
   Field,
   PageHeading,
@@ -28,83 +46,70 @@ export function BriefWelcome({
     );
   }
   return (
-    <main className="welcome">
-      <div className="eyebrow muted">HackTheFuture / Round 2</div>
-      <div className="welcome-grid">
-        <div className="stack gap24">
-          <div>
-            <h1>
-              Make the brief
-              <br />
-              <em>build-ready.</em>
-            </h1>
-            <p className="intro">
-              Turn a vague request into a clear project brief. Clarify what
-              matters, shape the design together and agree on what gets built.
-            </p>
-          </div>
-          <div className="roles">
-            <div className="label muted">Explore your workspace</div>
-            <button className="rolecard" onClick={() => enter("client")}>
-              <span className="role-ico">▧</span>
-              <span className="text">
-                <strong>Client Studio</strong>
-                <br />
-                <span className="small muted">
-                  Submit a request, answer questions and design visually.
-                </span>
-              </span>
-              <span className="strong">›</span>
-            </button>
-            <button className="rolecard" onClick={() => enter("developer")}>
-              <span className="role-ico">⌘</span>
-              <span className="text">
-                <strong>Developer Studio</strong>
-                <br />
-                <span className="small muted">
-                  Inspect evidence, draft technical scope and resolve blockers.
-                </span>
-              </span>
-              <span className="strong">›</span>
-            </button>
-          </div>
-          <div className="row wrap">
-            <span className="small muted">
-              Guest workspace · local draft recovery
-            </span>
-            <Button small onClick={() => navigate("architecture")}>
-              View product plan
-            </Button>
-          </div>
-        </div>
-        <div className="hero-art">
-          <div className="eyebrow" style={{ opacity: 0.8 }}>
-            Example brief
-          </div>
-          <div className="quote-art">“{sampleRequest}”</div>
-          <div className="mini-rule" />
-          <div className="art-row">
-            <div className="art-card">
-              <span className="eyebrow">Confirmed</span>
-              <h2>Event registration</h2>
-              <span className="small">Source: “with registration”</span>
-            </div>
-            <div className="art-card open-art">
-              <span className="eyebrow accent">Needs clarity</span>
-              <h2>Registration fields</h2>
-              <span className="small">Ask the client first.</span>
-            </div>
-          </div>
-          <div className="art-card">
-            <div className="row between">
-              <h3>Shared brief</h3>
-              <Pill>Draft</Pill>
-            </div>
-            <p className="small">
-              Visual design + technical requirements + client decisions
-            </p>
-          </div>
-        </div>
+    <main className="role-welcome">
+      <header className="welcome-title">
+        <h1>Welcome to BriefForgeX</h1>
+        <p className="muted">
+          From a project idea to a clear, agreed plan. Choose your workspace to
+          get started.
+        </p>
+      </header>
+      <div className="role-cards">
+        <button className="role-choice panel" onClick={() => enter("client")}>
+          <span className="role-choice-icon">
+            <UsersRound size={30} strokeWidth={1.7} />
+          </span>
+          <h2>I'm a client</h2>
+          <p className="muted">
+            Describe what you want to build and shape it before handing it to a
+            developer.
+          </p>
+          <ul className="role-task-list">
+            <li>
+              <FileText size={19} /> Create a project brief
+            </li>
+            <li>
+              <MessageCircle size={19} /> Answer important questions
+            </li>
+            <li>
+              <PanelsTopLeft size={19} /> Edit your website design
+            </li>
+          </ul>
+          <span className="role-choice-action primary-choice">
+            Open Client Studio <ArrowRight size={19} />
+          </span>
+        </button>
+        <button
+          className="role-choice panel"
+          onClick={() => enter("developer")}
+        >
+          <span className="role-choice-icon">
+            <Code2 size={30} strokeWidth={1.7} />
+          </span>
+          <h2>I'm a developer</h2>
+          <p className="muted">
+            Review a client's brief, work through technical details and prepare
+            a proposal.
+          </p>
+          <ul className="role-task-list">
+            <li>
+              <ClipboardCheck size={19} /> Review client requirements
+            </li>
+            <li>
+              <MessageCircle size={19} /> Ask technical questions
+            </li>
+            <li>
+              <FileText size={19} /> Share a plan and estimate
+            </li>
+          </ul>
+          <span className="role-choice-action">
+            Open Developer Studio <ArrowRight size={19} />
+          </span>
+        </button>
+      </div>
+      <div className="welcome-note">
+        <ShieldCheck size={19} /> Guest workspace · your drafts are saved on
+        this device. You can switch roles anytime.
       </div>
     </main>
   );
@@ -133,12 +138,15 @@ export function BriefProjects({
         </div>
         {client && (
           <Button primary onClick={() => navigate("intake")}>
-            ＋ New project
+            <Plus size={18} /> New project
           </Button>
         )}
       </div>
       {!visible.length ? (
         <div className="panel empty-projects">
+          <span className="empty-icon">
+            <FolderOpen size={34} strokeWidth={1.65} />
+          </span>
           <h2>{client ? "No projects yet" : "No incoming projects yet"}</h2>
           <p className="muted">
             {client
@@ -147,7 +155,7 @@ export function BriefProjects({
           </p>
           {client && (
             <Button primary onClick={() => navigate("intake")}>
-              Create your first project
+              <Plus size={18} /> Create your first project
             </Button>
           )}
         </div>
@@ -203,6 +211,17 @@ export function BriefProjects({
   );
 }
 
+export function BriefIntakeHeading() {
+  return (
+    <div className="request-heading">
+      <h1>Start a new project</h1>
+      <p className="muted">
+        Tell us what you want to build. No technical knowledge needed.
+      </p>
+    </div>
+  );
+}
+
 export function BriefIntake({
   controller,
   navigate,
@@ -217,93 +236,148 @@ export function BriefIntake({
   }
   return (
     <section className="request-screen">
-      <div className="request-heading">
-        <h1>What would you like to build?</h1>
-        <p className="muted">
-          Describe your idea. We'll turn it into a clear project brief,
-          questions to resolve, and an editable starter design.
-        </p>
-      </div>
-      <form
-        className="request-card panel"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void analyze();
-        }}
-      >
-        <div className="row between">
-          <h2>New project</h2>
-          <Button
-            small
-            disabled={controller.busy}
-            onClick={() => {
-              setTitle("Campus Connect");
-              setRequest(sampleRequest);
-            }}
-          >
-            Use sample
-          </Button>
-        </div>
-        <Field label="Project name">
-          <input
-            value={title}
-            disabled={controller.busy}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Campus Connect"
-            maxLength={120}
-            required
-          />
-        </Field>
-        <Field label="Describe your project">
-          <textarea
-            value={request}
-            disabled={controller.busy}
-            onChange={(e) => setRequest(e.target.value)}
-            placeholder="I want to build a modern event website with registration…"
-            rows={6}
-            maxLength={20000}
-            minLength={10}
-            required
-          />
-        </Field>
-        <div className="request-actions">
-          <p className="small muted">
-            Be as specific or as brief as you like. Don't include credentials or
-            sensitive data.
-          </p>
-          <Button
-            primary
-            type="submit"
-            disabled={
-              controller.busy || !title.trim() || request.trim().length < 10
-            }
-          >
-            {controller.busy ? "Generating brief…" : "Generate project brief"}
-          </Button>
-        </div>
-        {controller.error && (
-          <div className="notice" role="alert">
-            <strong>Analysis failed.</strong> {controller.error}
-            <div style={{ marginTop: 10 }}>
-              <Button
-                small
-                disabled={controller.busy}
-                onClick={async () => {
-                  if (await controller.retryAnalysis()) navigate("brief");
-                }}
-              >
-                Retry
-              </Button>
-            </div>
+      <div className="request-layout">
+        <form
+          className="request-card panel"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void analyze();
+          }}
+        >
+          <div className="row between">
+            <h2 className="icon-heading">
+              <FileText size={22} /> Project request
+            </h2>
+            <Button
+              small
+              disabled={controller.busy}
+              onClick={() => {
+                setTitle("Campus Connect");
+                setRequest(sampleRequest);
+              }}
+            >
+              <Lightbulb size={16} /> Use sample
+            </Button>
           </div>
-        )}
-      </form>
-      <div className="request-next">
-        <span>Project brief</span>
-        <span aria-hidden="true">→</span>
-        <span>Clarify decisions</span>
-        <span aria-hidden="true">→</span>
-        <span>Review proposed design</span>
+          <Field label="Project name">
+            <input
+              value={title}
+              disabled={controller.busy}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Campus Connect"
+              maxLength={120}
+              required
+            />
+          </Field>
+          <Field label="Describe your project">
+            <textarea
+              value={request}
+              disabled={controller.busy}
+              onChange={(e) => setRequest(e.target.value)}
+              placeholder="I want to build a modern event website with registration…"
+              rows={6}
+              maxLength={20000}
+              minLength={10}
+              required
+            />
+          </Field>
+          <div className="request-actions">
+            <p className="small muted">
+              Be as specific or as brief as you like. Don't include credentials
+              or sensitive data.
+            </p>
+            <Button
+              primary
+              type="submit"
+              disabled={
+                controller.busy || !title.trim() || request.trim().length < 10
+              }
+            >
+              {controller.busy ? (
+                <>
+                  <span className="spinner" /> Generating brief…
+                </>
+              ) : (
+                <>
+                  <Sparkles size={18} /> Generate project brief{" "}
+                  <ArrowRight size={17} />
+                </>
+              )}
+            </Button>
+          </div>
+          {controller.error && (
+            <div className="notice" role="alert">
+              <strong>Analysis failed.</strong> {controller.error}
+              <div style={{ marginTop: 10 }}>
+                <Button
+                  small
+                  disabled={controller.busy}
+                  onClick={async () => {
+                    if (await controller.retryAnalysis()) navigate("brief");
+                  }}
+                >
+                  Retry
+                </Button>
+              </div>
+            </div>
+          )}
+        </form>
+        <aside className="request-sidebar">
+          <section className="panel request-guide">
+            <h2>What happens next?</h2>
+            <div className="request-step">
+              <span className="step-icon">
+                <FileText size={20} />
+              </span>
+              <div>
+                <strong>Get a structured brief</strong>
+                <p className="small muted">
+                  We extract what you've asked for and what needs clarification.
+                </p>
+              </div>
+            </div>
+            <div className="request-step">
+              <span className="step-icon">
+                <MessageCircle size={20} />
+              </span>
+              <div>
+                <strong>Resolve open questions</strong>
+                <p className="small muted">
+                  Confirm the details, including how many pages you need.
+                </p>
+              </div>
+            </div>
+            <div className="request-step">
+              <span className="step-icon">
+                <PanelsTopLeft size={20} />
+              </span>
+              <div>
+                <strong>Customize the design</strong>
+                <p className="small muted">
+                  Edit the suggested pages visually, then approve and send your
+                  brief.
+                </p>
+              </div>
+            </div>
+          </section>
+          <section className="panel request-guide request-tip">
+            <h2 className="icon-heading">
+              <Lightbulb size={19} /> Need a starting point?
+            </h2>
+            <p className="small muted">A single sentence is enough to begin.</p>
+            <button
+              className="example-request"
+              type="button"
+              disabled={controller.busy}
+              onClick={() => {
+                setTitle("Campus Connect");
+                setRequest(sampleRequest);
+              }}
+            >
+              “{sampleRequest}” <ArrowUpRight size={15} />
+            </button>
+          </section>
+        </aside>
       </div>
       {controller.projects.length > 0 && (
         <button
@@ -340,8 +414,8 @@ export function BriefOverview({
         description="One shared draft connects the original request, open questions and final decisions."
         actions={
           <>
-            <Button onClick={() => void controller.copyBriefMarkdown()}>
-              Copy complete brief
+            <Button onClick={() => navigate("studio")}>
+              <PanelsTopLeft size={17} /> View design
             </Button>
             <Button
               primary
@@ -360,17 +434,23 @@ export function BriefOverview({
       />
       <div className="grid3 metrics">
         <div className="card metric">
-          <span className="label">Source-linked facts</span>
+          <span className="label metric-label">
+            <CheckCircle2 size={18} /> Confirmed facts
+          </span>
           <div className="stat">{project.requirements.length}</div>
           <span className="small muted">From the request</span>
         </div>
         <div className={`card metric ${open ? "open" : ""}`}>
-          <span className="label">Open questions</span>
+          <span className="label metric-label">
+            <CircleHelp size={18} /> Open questions
+          </span>
           <div className="stat">{open}</div>
           <span className="small muted">Need clarification</span>
         </div>
         <div className="card metric">
-          <span className="label">Decisions answered</span>
+          <span className="label metric-label">
+            <ClipboardCheck size={18} /> Decisions answered
+          </span>
           <div className="stat">
             {answered}/{project.questions.length}
           </div>
@@ -381,7 +461,9 @@ export function BriefOverview({
         <div className="stack">
           <div className="panel">
             <div className="panel-head">
-              <h2>Confirmed requirements</h2>
+              <h2 className="icon-heading">
+                <CheckCircle2 size={20} /> Confirmed requirements
+              </h2>
               <Pill kind="done">Source checked</Pill>
             </div>
             <div className="panel-body stack">
@@ -403,7 +485,9 @@ export function BriefOverview({
             <>
               <div className="panel">
                 <div className="panel-head">
-                  <h2>Generated draft</h2>
+                  <h2 className="icon-heading">
+                    <FileText size={19} /> Generated draft
+                  </h2>
                   <Pill kind="done">Editable</Pill>
                 </div>
                 <div className="panel-body stack">
@@ -445,7 +529,9 @@ export function BriefOverview({
               </div>
               <div className="panel">
                 <div className="panel-head">
-                  <h2>Ambiguities and missing decisions</h2>
+                  <h2 className="icon-heading">
+                    <CircleHelp size={20} /> Ambiguities and missing decisions
+                  </h2>
                 </div>
                 <div className="panel-body stack">
                   {project.analysis.ambiguousStatements.map((item) => (
@@ -474,7 +560,9 @@ export function BriefOverview({
               </div>
               <div className="panel">
                 <div className="panel-head">
-                  <h2>Deliverables</h2>
+                  <h2 className="icon-heading">
+                    <ClipboardCheck size={20} /> Deliverables
+                  </h2>
                 </div>
                 <div className="panel-body stack">
                   {project.analysis.deliverables.map((deliverable) => (
@@ -508,13 +596,17 @@ export function BriefOverview({
         <div className="stack">
           <div className="card stack">
             <div className="row between">
-              <h2>Original request</h2>
+              <h2 className="icon-heading">
+                <FileText size={20} /> Original request
+              </h2>
               <span className="eyebrow muted">Source</span>
             </div>
             <p className="source">{project.raw}</p>
           </div>
           <div className="card stack">
-            <h2>Readiness</h2>
+            <h2 className="icon-heading">
+              <CheckCircle2 size={19} /> Readiness
+            </h2>
             <div className="row between">
               <span className="small">Questions answered</span>
               <strong>{percent}%</strong>
@@ -651,6 +743,20 @@ export function BriefQuestions({
       )}
       <div className="overview-grid">
         <div className="stack">
+          {project.questions.length === 0 && (
+            <div className="panel empty-projects">
+              <span className="empty-icon">
+                <CheckCircle2 size={32} />
+              </span>
+              <h2>No open questions</h2>
+              <p className="muted">
+                Review the design and confirm the scope when you're ready.
+              </p>
+              <Button primary onClick={() => navigate("studio")}>
+                View design <ArrowRight size={17} />
+              </Button>
+            </div>
+          )}
           {project.questions.map((question, index) => (
             <article className="q-card stack" key={question.id}>
               <div className="row between">
@@ -703,7 +809,9 @@ export function BriefQuestions({
         </div>
         <aside className="stack">
           <div className="card stack">
-            <h2>Clarification progress</h2>
+            <h2 className="icon-heading">
+              <MessageCircle size={19} /> Clarification progress
+            </h2>
             <div className="row between">
               <strong>
                 {done} of {project.questions.length}
@@ -779,7 +887,9 @@ export function BriefReview({
       <div className="overview-grid">
         <div className="panel">
           <div className="panel-head">
-            <h2>What you are agreeing to</h2>
+            <h2 className="icon-heading">
+              <FileText size={19} /> What you are agreeing to
+            </h2>
             <Pill kind={project.approved ? "done" : ""}>
               {project.approved ? "Approved" : `Revision ${project.revision}`}
             </Pill>
@@ -810,7 +920,9 @@ export function BriefReview({
         <aside className="stack">
           <div className="card stack">
             <div className="row between">
-              <h2>Approval checklist</h2>
+              <h2 className="icon-heading">
+                <ClipboardCheck size={19} /> Approval checklist
+              </h2>
               <Pill kind={project.approved ? "done" : open ? "open" : "done"}>
                 {project.approved ? "Approved" : open ? "Blocked" : "Ready"}
               </Pill>
@@ -912,7 +1024,9 @@ export function BriefRequirements({
       <div className="overview-grid req-layout" style={{ marginTop: 20 }}>
         <div className="panel">
           <div className="panel-head wrap">
-            <h2>Requirement register</h2>
+            <h2 className="icon-heading">
+              <ClipboardCheck size={19} /> Requirement register
+            </h2>
             <div className="tabbar">
               {["all", "confirmed", "open", "answered"].map((tab) => (
                 <button
@@ -960,7 +1074,9 @@ export function BriefRequirements({
         </div>
         {chosen && (
           <aside className="card stack">
-            <h2>Evidence</h2>
+            <h2 className="icon-heading">
+              <FileText size={19} /> Evidence
+            </h2>
             <Pill kind={chosen.status === "Open" ? "open" : "done"}>
               {chosen.status}
             </Pill>
@@ -1058,7 +1174,9 @@ export function BriefHandoff({
         </article>
         <aside className="stack">
           <div className="card stack">
-            <h2>Export options</h2>
+            <h2 className="icon-heading">
+              <Copy size={19} /> Export options
+            </h2>
             <p className="small muted">
               {project.approved
                 ? "The current approved revision is ready."
@@ -1082,7 +1200,9 @@ export function BriefHandoff({
             </Button>
           </div>
           <div className="card stack">
-            <h2>Technical handoff</h2>
+            <h2 className="icon-heading">
+              <Code2 size={19} /> Technical handoff
+            </h2>
             <Pill kind={project.planReviewed ? "done" : ""}>
               {project.planReviewed ? "Developer reviewed" : "Review pending"}
             </Pill>
@@ -1125,7 +1245,9 @@ export function BriefHistory({
       <div className="overview-grid">
         <section className="panel">
           <div className="panel-head">
-            <h2>Activity log</h2>
+            <h2 className="icon-heading">
+              <FileText size={19} /> Activity log
+            </h2>
             <span className="small muted">Latest first</span>
           </div>
           <div className="panel-body timeline">
@@ -1144,7 +1266,9 @@ export function BriefHistory({
           </div>
         </section>
         <aside className="card stack">
-          <h2>Current revision</h2>
+          <h2 className="icon-heading">
+            <FileText size={19} /> Current revision
+          </h2>
           <div className="stat" style={{ fontSize: "2.7rem", fontWeight: 700 }}>
             {project.revision}
           </div>
@@ -1203,7 +1327,7 @@ export function BriefArchitecture({
           <div className="panel-body grid2">
             <div className="stack">
               <div className="swatches">
-                <div className="swatch cream">Cream #F1EDE3</div>
+                <div className="swatch cream">Cream #F7F6F2</div>
                 <div className="swatch charcoal">Charcoal #12110E</div>
                 <div className="swatch orange">Orange #FF6124</div>
               </div>

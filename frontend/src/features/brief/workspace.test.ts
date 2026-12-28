@@ -2,8 +2,18 @@ import { expect, test } from "vitest";
 import { createDefaultProject } from "./mock/project";
 import { defaultWorkspaceRoute, wasSubmitted } from "./workspace";
 
-test("a new client starts with the request form", () => {
-  expect(defaultWorkspaceRoute(createDefaultProject())).toBe("intake");
+test("new visitors choose a role, then clients start with the request form", () => {
+  expect(defaultWorkspaceRoute(createDefaultProject())).toBe("welcome");
+  expect(
+    defaultWorkspaceRoute({ ...createDefaultProject(), roleChosen: true }),
+  ).toBe("intake");
+  expect(
+    defaultWorkspaceRoute({
+      ...createDefaultProject(),
+      role: "developer",
+      roleChosen: true,
+    }),
+  ).toBe("projects");
 });
 
 test("an existing client resumes their brief", () => {

@@ -5,6 +5,7 @@ import {
   BriefHandoff,
   BriefHistory,
   BriefIntake,
+  BriefIntakeHeading,
   BriefOverview,
   BriefProjects,
   BriefQuestions,
@@ -14,7 +15,7 @@ import {
 } from "@/features/brief/components/BriefScreens";
 import { DesignStudio } from "@/features/editor/DesignStudio";
 import { PageScope } from "@/features/editor/PageScope";
-import { switchPage } from "@/features/editor/studio-model";
+import { addPage, switchPage } from "@/features/editor/studio-model";
 import { ProposalWorkspace } from "@/features/proposal/ProposalWorkspace";
 import { useBriefProject } from "@/features/brief/hooks/use-brief-project";
 import { defaultWorkspaceRoute, hasProject } from "@/features/brief/workspace";
@@ -140,12 +141,19 @@ export function BriefForgePage() {
     <>
       <BriefShell
         route={route}
+        pageHeader={route === "intake" ? <BriefIntakeHeading /> : undefined}
         project={controller.project}
         mobileOpen={mobileOpen}
         syncStatus={syncStatus}
         onPageChange={(id) =>
           controller.updateProject((current) => switchPage(current, id))
         }
+        onAddPage={(name) => {
+          controller.rememberDesign();
+          controller.commitProject("Page added", name, (current) =>
+            addPage(current, name),
+          );
+        }}
         onMenu={() => setMobileOpen((open) => !open)}
         onNavigate={navigate}
         onToggleTheme={controller.toggleTheme}

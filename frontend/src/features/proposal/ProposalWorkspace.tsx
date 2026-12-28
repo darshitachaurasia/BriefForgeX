@@ -1,4 +1,15 @@
 import { useState } from "react";
+import {
+  UserRound,
+  PanelsTopLeft,
+  Wallet,
+  Code2,
+  CalendarDays,
+  Handshake,
+  MessageCircle,
+  ExternalLink,
+  Send,
+} from "lucide-react";
 import { Button, Field, Pill } from "@/components/common/BriefPrimitives";
 import type { useBriefProject } from "@/features/brief/hooks/use-brief-project";
 import type { ProjectProposal } from "@/features/brief/types";
@@ -64,7 +75,7 @@ export function ProposalWorkspace({
           </div>
           <div className="row wrap">
             <Button onClick={() => navigate("studio")}>
-              View client design
+              <ExternalLink size={16} /> View client design
             </Button>
             {developer && (
               <Button
@@ -77,7 +88,7 @@ export function ProposalWorkspace({
                 }
                 onClick={share}
               >
-                Share proposal
+                <Send size={16} /> Share proposal
               </Button>
             )}
           </div>
@@ -104,7 +115,9 @@ export function ProposalWorkspace({
         <div className="proposal-sections">
           <section className="panel proposal-card">
             <div className="row">
-              <h2>Scope & estimate</h2>
+              <h2 className="icon-heading">
+                <Wallet size={19} /> Scope & estimate
+              </h2>
               <Pill>{proposal.status}</Pill>
             </div>
             <Field label="Project summary">
@@ -144,7 +157,9 @@ export function ProposalWorkspace({
             )}
           </section>
           <section className="panel proposal-card">
-            <h2>Technology stack</h2>
+            <h2 className="icon-heading">
+              <Code2 size={19} /> Technology stack
+            </h2>
             <Field label="Technologies">
               <input
                 value={proposal.stack}
@@ -156,7 +171,9 @@ export function ProposalWorkspace({
           </section>
           <section className="panel proposal-card">
             <div className="row between">
-              <h2>Delivery plan</h2>
+              <h2 className="icon-heading">
+                <CalendarDays size={19} /> Delivery plan
+              </h2>
               {editable && (
                 <Button
                   small
@@ -226,7 +243,9 @@ export function ProposalWorkspace({
           <section className="panel proposal-card">
             <details open={agreement || undefined}>
               <summary>
-                <strong>Agreement terms</strong>
+                <strong className="icon-heading">
+                  <Handshake size={19} /> Agreement terms
+                </strong>
               </summary>
               <div className="stack">
                 <Field label="Risks and dependencies">
@@ -248,7 +267,9 @@ export function ProposalWorkspace({
           </section>
           {proposal.feedback && (
             <section className="panel proposal-card">
-              <h2>Client feedback</h2>
+              <h2 className="icon-heading">
+                <MessageCircle size={19} /> Client feedback
+              </h2>
               <p>{proposal.feedback}</p>
             </section>
           )}
@@ -312,7 +333,9 @@ export function ProposalWorkspace({
       </div>
       <aside className="studio-right">
         <section className="panel studio-panel">
-          <h2>Client details</h2>
+          <h2 className="icon-heading">
+            <UserRound size={19} /> Client details
+          </h2>
           <div className="client-profile">
             <span className="client-avatar">
               {client.name.trim().charAt(0).toUpperCase() || "?"}
@@ -348,7 +371,9 @@ export function ProposalWorkspace({
           )}
         </section>
         <section className="panel studio-panel">
-          <h2>Client design</h2>
+          <h2 className="icon-heading">
+            <PanelsTopLeft size={19} /> Client design
+          </h2>
           <div className="proposal-thumbnail">
             <DesignCanvas
               title={project.title}
