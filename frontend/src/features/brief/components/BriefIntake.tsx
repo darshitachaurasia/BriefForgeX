@@ -33,8 +33,9 @@ export function BriefIntake({ controller, navigate }: BriefScreenProps) {
       title: "Campus Connect",
       request: sampleRequest,
     });
+  const destination = controller.project.role === "client" ? "studio" : "brief";
   async function analyze() {
-    if (await controller.analyzeRequest(title, request)) navigate("brief");
+    if (await controller.analyzeRequest(title, request)) navigate(destination);
   }
   return (
     <section className="request-screen">
@@ -106,7 +107,7 @@ export function BriefIntake({ controller, navigate }: BriefScreenProps) {
             <Button
               onClick={async () => {
                 if (await controller.analyzeRequest(title, request, true))
-                  navigate("brief");
+                  navigate(destination);
               }}
             >
               Create manually
@@ -125,7 +126,7 @@ export function BriefIntake({ controller, navigate }: BriefScreenProps) {
                   disabled={controller.busy}
                   onClick={async () => {
                     if (await controller.analyzeRequest(title, request))
-                      navigate("brief");
+                      navigate(destination);
                   }}
                 >
                   Retry
