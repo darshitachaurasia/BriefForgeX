@@ -14,6 +14,7 @@ import { BlockContentEditor } from "./BlockContentEditor";
 import { useRef, useState } from "react";
 import type { CSSProperties, DragEvent, PointerEvent } from "react";
 import {
+  ClipboardCopy,
   GripVertical,
   CheckCircle2,
   ChevronDown,
@@ -762,9 +763,14 @@ export function DesignStudio({
               </button>
             )}
             {editable && !preview && (
-              <Button primary onClick={() => setPalette((p) => !p)}>
-                <Plus size={18} /> Elements
-              </Button>
+              <>
+                <Button onClick={() => setPalette((p) => !p)}>
+                  <Plus size={18} /> Elements
+                </Button>
+                <Button primary onClick={controller.copyBriefMarkdown}>
+                  <ClipboardCopy size={17} /> Copy complete brief
+                </Button>
+              </>
             )}
             <Button onClick={() => setPreview((p) => !p)}>
               <Play size={18} /> {preview ? "Exit preview" : "Preview"}
