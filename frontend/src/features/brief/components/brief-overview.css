@@ -1,0 +1,119 @@
+.brief-review {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gutter);
+}
+.brief-review :is(.brief-columns, .brief-main, .brief-context) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  align-content: start;
+  gap: var(--gutter);
+  min-width: 0;
+}
+.brief-review :is(.panel, .panel-body, .scope-entry, .panel-head, .field) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.brief-review .panel-head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.brief-review .brief-context .scope-entry:not(:has(textarea)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 4px;
+}
+.brief-context .scope-entry:not(:has(textarea)) > .row {
+  grid-column: 2;
+  grid-row: 1;
+}
+.brief-review .brief-context .scope-entry > :is(p, blockquote) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.brief-review .brief-context .panel-body > h3 {
+  color: var(--accent-text);
+  font-size: 0.95rem;
+  margin: 8px 0 0;
+}
+.brief-review .brief-context .panel-body > h3:first-child {
+  margin-top: 0;
+}
+.brief-review .brief-context .scope-entry > .row:has(> button:only-child) button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent-text);
+  padding: 4px 6px;
+}
+.brief-review .brief-context .scope-entry .btn:hover {
+  text-decoration: underline;
+}
+.brief-review .brief-questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.brief-questions li {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  background: var(--faint);
+  border-radius: 10px;
+  line-height: 1.45;
+}
+.brief-questions li > span {
+  color: var(--accent-text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.brief-questions li p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+}
+.brief-review .brief-footer .panel-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+@container (min-width: 760px) {
+  .brief-review .brief-columns {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .brief-review .brief-simple:has(#scope-deliverables) .brief-main,
+  .brief-review .brief-simple:has(#scope-deliverables) .brief-context {
+    display: contents;
+  }
+  .brief-simple:has(#scope-deliverables) .brief-context > section {
+    grid-area: 1 / 2;
+  }
+  .brief-footer .content-panel {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .brief-review .brief-footer .panel-head {
+    border: 0;
+    background: transparent;
+  }
+  .brief-footer .panel-body {
+    flex: 1 1 390px;
+  }
+}
+@container (max-width: 900px) {
+  .brief-review .draft-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brief-review .deliverable-editor {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
