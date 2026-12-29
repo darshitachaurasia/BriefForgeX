@@ -9,5 +9,6 @@
     "api/index.ts": {
       "maxDuration": 270
     }
-  }
+  },
+  "buildCommand": "npm run build -w frontend && node_modules/.bin/esbuild shared/src/index.ts --bundle --platform=node --format=esm --packages=external --outfile=shared/dist/index.js && npm pkg set exports=./dist/index.js -w shared"
 }
