@@ -1,3 +1,4 @@
+import { toggleDeveloperDelivery } from "@/features/proposal/proposal-model";
 import { allPages, addPage, switchPage } from "@/features/editor/studio-model";
 import { newProposal } from "@/features/proposal/proposal-model";
 import { createBrief } from "./project";
@@ -306,4 +307,55 @@ test("includes technical decisions in handoff and reopens approval on edits", ()
   });
   for (const value of Object.values(technicalDetails))
     expect(buildBriefMarkdown(next)).toContain(value);
+});
+
+test("a real quote alone cannot confirm an AI interpretation", () => {
+  const original = readyProject();
+  const generated = createBrief(
+    { title: original.title, request: original.raw },
+    original.analysis,
+  );
+  const project = { ...original, requirements: generated.requirements };
+  expect(project.requirements[0]?.kind).toBe("pending");
+  expect(canApproveScope(project)).toBe(false);
+  const markdown = buildBriefMarkdown(project);
+  expect(markdown).toContain("None confirmed");
+  expect(markdown).toContain("Proposed requirements awaiting client review");
+  expect(
+    canApproveScope({
+      ...original,
+      requirements: original.requirements.map((r) => ({
+        ...r,
+        quote: "not in request",
+      })),
+    }),
+  ).toBe(false);
+});
+
+test("developer progress stays separate from client scope and drops removed items", () => {
+  const client = approveScope(readyProject());
+  const item = client.analysis!.deliverables[0]!;
+  expect(toggleDeveloperDelivery(client, item)).toBe(client);
+  const dev = { ...client, role: "developer" as const };
+  expect(toggleDeveloperDelivery(dev, "Other")).toBe(dev);
+  const done = toggleDeveloperDelivery(dev, item);
+  expect(done.developerCompleted).toEqual([item]);
+  expect(done.approved).toBe(true);
+  expect(done.revision).toBe(client.revision);
+  expect(done.deliverablesCompleted).toEqual(client.deliverablesCompleted);
+  expect(toggleDeveloperDelivery(done, item).developerCompleted).toEqual([]);
+  const changed = commitProjectChange(done, "Removed", item, (p) => ({
+    ...p,
+    analysis: { ...p.analysis!, deliverables: [] },
+  }));
+  expect(changed.developerCompleted).toEqual([]);
+  expect(changed.approved).toBe(false);
+});
+
+test("includes custom canvas labels in the exported design", () => {
+  const project = readyProject();
+  project.blocks[0]!.labels = { brand: "Neighborhood fair" };
+  expect(buildBriefMarkdown(project)).toContain(
+    "Canvas label: Neighborhood fair",
+  );
 });

@@ -1,5 +1,11 @@
+import { ClipboardList, ClipboardCheck } from "lucide-react";
 import { allPages } from "@/features/editor/studio-model";
-import { Button, PageHeading, Pill } from "@/components/common/BriefPrimitives";
+import {
+  Panel,
+  Button,
+  PageHeading,
+  Pill,
+} from "@/components/common/BriefPrimitives";
 import {
   approveScope,
   canApproveScope,
@@ -12,9 +18,6 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
   const open = project.questions.filter(
     (question) => !question.answer.trim(),
   ).length;
-  const answered = project.questions.filter((question) =>
-    question.answer.trim(),
-  );
   const deliverables = project.analysis?.deliverables ?? [];
   function approve() {
     if (!canApproveScope(project)) return;
@@ -36,46 +39,15 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
           </>
         }
       />
-      <div className="overview-grid">
-        <div className="panel">
-          <div className="panel-head">
-            <h2>What you are agreeing to</h2>
-            <Pill kind={project.approved ? "done" : ""}>
-              {project.approved ? "Approved" : `Revision ${project.revision}`}
-            </Pill>
-          </div>
-          <div className="panel-body stack gap24">
-            <div>
-              <ScopeDetails controller={controller} />
-              <h3>Confirmed requirements</h3>
-              {project.requirements.map((requirement) => (
-                <div className="req" key={requirement.id}>
-                  <strong>{requirement.name}</strong>
-                  <div className="small muted">
-                    Source: “{requirement.quote}”
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div>
-              <h3>Client decisions</h3>
-              {answered.map((question) => (
-                <div className="req" key={question.id}>
-                  <span className="small muted">{question.name}</span>
-                  <p className="strong">{question.answer}</p>
-                </div>
-              ))}
-            </div>
-            <div className="stack">
-              <h3>Deliverables checklist</h3>
-              <Deliverables controller={controller} />
-            </div>
-          </div>
+      <div className="overview-grid scope-layout">
+        <div className="scope-column">
+          <ScopeDetails controller={controller} navigate={navigate} />
         </div>
         <aside className="stack">
-          <div className="card stack">
-            <div className="row between">
-              <h2>Approval checklist</h2>
+          <Panel
+            icon={ClipboardCheck}
+            title="Approval checklist"
+            status={
               <Pill
                 kind={
                   project.approved
@@ -91,15 +63,14 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
                     ? "Ready"
                     : "Blocked"}
               </Pill>
-            </div>
-            {project.role !== "client" && (
-              <Button onClick={() => controller.setRole("client")}>
-                Switch to client
-              </Button>
-            )}
+            }
+          >
             {open > 0 && (
               <Button onClick={() => navigate("questions")}>
-                Answer open questions ({open})
+                {project.role === "client"
+                  ? "Answer open questions"
+                  : "View client questions"}{" "}
+                ({open})
               </Button>
             )}
             <p className="small muted">
@@ -123,31 +94,40 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
                 Complete every deliverable before approval.
               </p>
             )}
-            <label className="row" style={{ alignItems: "start" }}>
-              <input
-                type="checkbox"
-                checked={project.reviewCheck}
-                disabled={project.approved || project.role !== "client"}
-                onChange={(event) =>
-                  controller.updateProject((current) => ({
-                    ...current,
-                    reviewCheck: event.target.checked,
-                  }))
-                }
-              />
-              <span className="small">
-                I confirm that the brief and design reflect the agreed project
-                scope.
-              </span>
-            </label>
-            <Button
-              primary
-              disabled={!canApproveScope(project)}
-              onClick={approve}
-            >
-              {project.approved ? "Scope approved" : "Approve scope"}
-            </Button>
-          </div>
+            {project.role === "developer" ? (
+              <p className="small muted">Only the client can approve scope.</p>
+            ) : (
+              <>
+                <label className="row" style={{ alignItems: "start" }}>
+                  <input
+                    type="checkbox"
+                    checked={project.reviewCheck}
+                    disabled={project.approved || project.role !== "client"}
+                    onChange={(event) =>
+                      controller.updateProject((current) => ({
+                        ...current,
+                        reviewCheck: event.target.checked,
+                      }))
+                    }
+                  />
+                  <span className="small">
+                    I confirm that the brief and design reflect the agreed
+                    project scope.
+                  </span>
+                </label>
+                <Button
+                  primary
+                  disabled={!canApproveScope(project)}
+                  onClick={approve}
+                >
+                  {project.approved ? "Scope approved" : "Approve scope"}
+                </Button>
+              </>
+            )}
+          </Panel>
+          <Panel icon={ClipboardList} title="Deliverables checklist">
+            <Deliverables controller={controller} />
+          </Panel>
         </aside>
       </div>
     </>

@@ -48,3 +48,48 @@ test.each(["null", "<html>Gateway error</html>", '{"data":{}}'])(
     ).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
   },
 );
+
+test.each(["requirement", "ambiguity", "question"])(
+  "rejects mismatched %s evidence before opening the editor",
+  async (kind) => {
+    const input = {
+      title: "Library",
+      request: "Readers can search the books.",
+    };
+    const data = {
+      projectTitle: input.title,
+      originalRequest: input.request,
+      summary: "Library",
+      deliverables: [],
+      missingDecisions: [],
+      inferredInformation: [],
+      confirmedRequirements: [
+        {
+          id: "r",
+          name: "Search",
+          quote: kind === "requirement" ? "Search" : "search",
+        },
+      ],
+      ambiguousStatements: [
+        {
+          id: "a",
+          statement: "Books",
+          reason: "Which books?",
+          quote: kind === "ambiguity" ? "book list" : "books",
+        },
+      ],
+      clarificationQuestions: [
+        {
+          id: "q",
+          question: "Who can search?",
+          reason: "Access",
+          sourceQuote: kind === "question" ? "visitors" : "Readers",
+        },
+      ],
+    };
+    vi.stubGlobal("fetch", async () => Response.json({ data }));
+    await expect(
+      analyzeBrief(input, new AbortController().signal),
+    ).rejects.toMatchObject({ code: "AI_INVALID_SOURCE" });
+  },
+);

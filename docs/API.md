@@ -76,6 +76,8 @@ Success returns HTTP 200:
 
 The AI response is schema-validated by Zod. `originalRequest` must exactly match the submitted request. Every returned source quote must appear verbatim in that request. The server supplies the submitted title and original request when omitted by the model and rejects conflicting values. Review interpretations separately from verified quotes. Inferences contain an id, statement and rationale. Guest edits, answers, proposed pages, technical plans, approvals and exports stay in the browser.
 
+The existing response field named **confirmedRequirements** carries source-linked model extractions. It does not record client approval. The browser stages each new extraction as pending, even with a valid quote. Only client-confirmed items enter the confirmed section of the Markdown and JSON exports. The JSON requirements list also includes pending entries with their review status. Approval, question answers and checklist state are local operations.
+
 Provider failures use stable error codes:
 
 - `AI_NOT_CONFIGURED` (503): NVIDIA API credentials are missing.

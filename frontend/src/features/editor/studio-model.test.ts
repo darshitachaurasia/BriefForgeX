@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import { createDefaultProject } from "@/features/brief/utils/project";
 import {
   addPage,
-  activePage,defaultBlockStyle,spacingSides,
+  activePage,
+  defaultBlockStyle,
+  elementStyle,
+  spacingSides,
   allPages,
   proposePages,
   reorderBlocks,
   moveBlockAt,
+  sectionDropTarget,
   switchPage,
 } from "./studio-model";
 import type { BriefAnalysis } from "@bfx/shared";
@@ -93,19 +97,85 @@ it("respects a single-page request and excludes unwanted registration", () => {
   expect(JSON.stringify(pages)).not.toContain("Register now");
 });
 
-it("previews the active page with current edits and falls back for legacy drafts",()=>{
- const pages=proposePages(analysis);
- const page=pages[1]!;
- const blocks=page.blocks.map(block=>({...block,title:"Updated by client"}));
- const current=allPages({...createDefaultProject(),activePageId:page.id,blocks,designPages:pages});
- expect(activePage(current,page.id)?.blocks[0]?.title).toBe("Updated by client");
- expect(activePage(current,"missing")?.id).toBe(pages[0]?.id);
- expect(activePage([])).toBeUndefined();
+it("previews the active page with current edits and falls back for legacy drafts", () => {
+  const pages = proposePages(analysis);
+  const page = pages[1]!;
+  const blocks = page.blocks.map((block) => ({
+    ...block,
+    title: "Updated by client",
+  }));
+  const current = allPages({
+    ...createDefaultProject(),
+    activePageId: page.id,
+    blocks,
+    designPages: pages,
+  });
+  expect(activePage(current, page.id)?.blocks[0]?.title).toBe(
+    "Updated by client",
+  );
+  expect(activePage(current, "missing")?.id).toBe(pages[0]?.id);
+  expect(activePage([])).toBeUndefined();
 });
 
-it("reads legacy spacing and retains independent edge values",()=>{
- const original={...defaultBlockStyle,margin:3,paddingX:7,paddingY:4};
- expect(spacingSides(original,"marginSides")).toEqual([3,3,3,3]);
- expect(spacingSides(original,"paddingSides")).toEqual([4,7,4,7]);
- expect(spacingSides({...original,paddingSides:[1,2,3,4]},"paddingSides")).toEqual([1,2,3,4]);
+it("reads legacy spacing and retains independent edge values", () => {
+  const original = {
+    ...defaultBlockStyle,
+    margin: 3,
+    paddingX: 7,
+    paddingY: 4,
+  };
+  expect(spacingSides(original, "marginSides")).toEqual([3, 3, 3, 3]);
+  expect(spacingSides(original, "paddingSides")).toEqual([4, 7, 4, 7]);
+  expect(
+    spacingSides({ ...original, paddingSides: [1, 2, 3, 4] }, "paddingSides"),
+  ).toEqual([1, 2, 3, 4]);
+});
+
+it("uses rendered edges for moves and midpoints for insertions", () => {
+  const rows = [
+    { id: "a", top: 20, bottom: 80 },
+    { id: "b", top: 80, bottom: 190 },
+  ];
+  expect(sectionDropTarget(rows, 40)).toEqual({ id: "a", edge: "before" });
+  expect(sectionDropTarget(rows, 75)).toEqual({ id: "b", edge: "before" });
+  expect(sectionDropTarget(rows, 210)).toEqual({ id: "b", edge: "after" });
+  expect(sectionDropTarget(rows, 85, "a")).toEqual({ id: "b", edge: "after" });
+  expect(sectionDropTarget(rows, 75, "b")).toEqual({ id: "a", edge: "before" });
+  expect(sectionDropTarget([], 10)).toBeNull();
+});
+
+it("sizes draggable text to content while honoring explicit widths", () => {
+  const block = {
+    id: "test",
+    type: "Text" as const,
+    title: "Hello",
+    body: "World",
+    button: "",
+  };
+  expect(elementStyle(block, "title").width).toBe(0);
+  expect(elementStyle(block, "body").width).toBe(0);
+  expect(elementStyle(block, "block").width).toBe(100);
+  expect(
+    elementStyle(
+      {
+        ...block,
+        elementStyles: { body: { ...defaultBlockStyle, width: 65 } },
+      },
+      "body",
+    ).width,
+  ).toBe(65);
+});
+
+it("formats a single feature label without restyling its siblings", () => {
+  const block = {
+    id: "features",
+    type: "Features" as const,
+    title: "Features",
+    body: "One · Two",
+    button: "",
+    elementStyles: { "feature-0": { ...defaultBlockStyle, fontSize: 32 } },
+  };
+  expect(elementStyle(block, "feature-0").fontSize).toBe(32);
+  expect(elementStyle(block, "feature-1").fontSize).toBe(16);
+  expect(elementStyle(block, "card-0").width).toBe(100);
 });

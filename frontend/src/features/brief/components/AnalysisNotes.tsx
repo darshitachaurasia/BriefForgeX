@@ -17,7 +17,7 @@ function AnalysisNote({
   const [statement, setStatement] = useState(text);
   const [detail, setDetail] = useState(reason);
   return (
-    <div className="req stack">
+    <div className="scope-entry">
       {editing ? (
         <>
           <Field label="Analysis note">
@@ -41,7 +41,7 @@ function AnalysisNote({
           <p className="small muted">{reason}</p>
         </>
       )}
-      {quote && <div className="quote">“{quote}”</div>}
+      {quote && <blockquote>“{quote}”</blockquote>}
       <div className="row">
         {editing ? (
           <>

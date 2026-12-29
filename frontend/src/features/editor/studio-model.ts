@@ -29,16 +29,38 @@ export function elementStyle(
   block: CanvasBlock,
   element: CanvasElement,
 ): BlockStyle {
+  const card = element.startsWith("card-");
+  const field = element === "field-name" || element === "field-email";
+  const padding = card ? 12 : field ? 8 : 0;
   const base = {
     ...defaultBlockStyle,
-    fontSize: element === "title" ? (block.type === "Hero" ? 58 : 32) : block.type==="Hero" && element!=="block"?22:16,
-    bold: element === "title" || element === "button",
-    paddingX: element === "button" ? 24 : 0,
-    paddingY: element === "button" ? 12 : 0,
-    width: element === "button" ? 0 : 100,
+    fontSize:
+      element === "brand"
+        ? 23
+        : element === "field-note"
+          ? 13
+          : field
+            ? 14
+            : element === "title"
+              ? block.type === "Hero"
+                ? 58
+                : 32
+              : block.type === "Hero" &&
+                  (element === "body" || element === "button")
+                ? 22
+                : 16,
+    bold:
+      element === "title" ||
+      element === "button" ||
+      element === "brand" ||
+      element.startsWith("link-"),
+    paddingX: element === "button" ? 24 : padding,
+    paddingY: element === "button" ? 12 : padding,
+    width: element === "block" || card || field ? 100 : 0,
   };
   return {
     ...base,
+    ...(element.startsWith("feature-") ? block.elementStyles?.body : {}),
     ...(element === "block" ? block.style : block.elementStyles?.[element]),
   };
 }
@@ -55,8 +77,8 @@ export function allPages(project: BriefProject): DesignPage[] {
   );
 }
 
-export function activePage(pages:DesignPage[], id?:string){
- return pages.find(page=>page.id===id)??pages[0];
+export function activePage(pages: DesignPage[], id?: string) {
+  return pages.find((page) => page.id === id) ?? pages[0];
 }
 
 export function switchPage(project: BriefProject, id: string): BriefProject {
@@ -143,10 +165,8 @@ export function proposePages(analysis: BriefAnalysis): DesignPage[] {
       blocks: [
         makeBlock(
           "Hero",
-          event ? "Make your next event happen." : analysis.projectTitle,
-          event
-            ? "Meet new people. Share ideas. Build connections."
-            : analysis.summary,
+          analysis.projectTitle,
+          analysis.summary,
           registration ? "Register now" : "Learn more",
         ),
         makeBlock(
@@ -202,7 +222,35 @@ export function proposePages(analysis: BriefAnalysis): DesignPage[] {
   return pages;
 }
 
-export function spacingSides(style:BlockStyle,key:"paddingSides"|"marginSides"):[number,number,number,number]{
- const {margin,paddingY,paddingX}=style;
- return style[key]??(key==="paddingSides"?[paddingY,paddingX,paddingY,paddingX]:[margin,margin,margin,margin]);
+export function spacingSides(
+  style: BlockStyle,
+  key: "paddingSides" | "marginSides",
+): [number, number, number, number] {
+  const { margin, paddingY, paddingX } = style;
+  return (
+    style[key] ??
+    (key === "paddingSides"
+      ? [paddingY, paddingX, paddingY, paddingX]
+      : [margin, margin, margin, margin])
+  );
+}
+
+export function sectionDropTarget(
+  rows: { id: string; top: number; bottom: number }[],
+  y: number,
+  moving?: string,
+) {
+  const source = rows.find((s) => s.id === moving);
+  const candidates = rows.filter((s) => s.id !== moving);
+  // Swap on entering another section. New elements use the nearest gap.
+  for (const item of candidates) {
+    const boundary = source
+      ? item.top < source.top
+        ? item.bottom
+        : item.top
+      : (item.top + item.bottom) / 2;
+    if (y < boundary) return { id: item.id, edge: "before" as const };
+  }
+  const last = candidates.at(-1);
+  return last ? { id: last.id, edge: "after" as const } : null;
 }

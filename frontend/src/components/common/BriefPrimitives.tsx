@@ -1,3 +1,6 @@
+import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 export interface ButtonProps {
@@ -89,5 +92,58 @@ export function PageHeading({
         <div className="row wrap">{actions}</div>
       </div>
     </>
+  );
+}
+
+export function Panel({
+  icon: Icon,
+  title,
+  status,
+  children,
+  collapsible = false,
+}: {
+  icon: LucideIcon;
+  title: ReactNode;
+  status?: ReactNode;
+  collapsible?: boolean;
+  children: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  const heading = (
+    <>
+      <Icon size={19} />
+      {title}
+    </>
+  );
+  return (
+    <section className="panel content-panel">
+      <header className="panel-head">
+        <h2 className="icon-heading">
+          {collapsible ? (
+            <button
+              className="panel-toggle icon-heading"
+              aria-expanded={expanded}
+              aria-controls={id}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {heading}
+              <ChevronDown size={16} />
+            </button>
+          ) : (
+            heading
+          )}
+        </h2>
+        {status}
+      </header>
+      <div
+        id={id}
+        className={
+          collapsible && !expanded ? "panel-body collapsed-panel" : "panel-body"
+        }
+      >
+        {children}
+      </div>
+    </section>
   );
 }

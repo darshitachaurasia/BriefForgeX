@@ -56,7 +56,7 @@ export function createBrief(
     requirements: analysis.confirmedRequirements.map((item, index) => ({
       ...item,
       id: `r-${index}`,
-      kind: "confirmed",
+      kind: "pending",
     })),
     questions: analysis.clarificationQuestions.map((item, index) => ({
       id: `q-${index}`,

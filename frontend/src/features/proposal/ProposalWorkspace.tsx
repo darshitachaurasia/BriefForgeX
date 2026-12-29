@@ -1,10 +1,15 @@
+import { hasProject } from "@/features/brief/workspace";
 import { useState } from "react";
 import {
   UserRound,
-  Layers3, CheckCircle2, Pencil, Monitor,
-  Code2,
+  Layers3,
+  CheckCircle2,
+  Pencil,
+  Monitor,
   CalendarDays,
-  Handshake,
+  ShieldCheck,
+  ChevronRight,
+  Mail,
   MessageCircle,
   ExternalLink,
   Send,
@@ -12,36 +17,45 @@ import {
 import { Button, Field, Pill } from "@/components/common/BriefPrimitives";
 import type { useBriefProject } from "@/features/brief/hooks/use-brief-project";
 import type { ProjectProposal } from "@/features/brief/types";
-import {CanvasViewport} from "@/features/editor/CanvasViewport";
-import { activePage, allPages, newId, switchPage } from "@/features/editor/studio-model";
+import { CanvasViewport } from "@/features/editor/CanvasViewport";
+import {
+  activePage,
+  allPages,
+  newId,
+  switchPage,
+} from "@/features/editor/studio-model";
 import { DesignCanvas } from "@/features/editor/DesignStudio";
 import {
+  formatBudget,
   emptyClientDetails,
   newProposal,
   proposalReady,
 } from "./proposal-model";
 
+import { EstimateCard } from "./EstimateCard";
+
+import { TechnologyStack } from "./TechnologyStack";
 type Controller = ReturnType<typeof useBriefProject>;
 export function ProposalWorkspace({
   controller,
   navigate,
-  agreement = false,
 }: {
   controller: Controller;
   navigate: (route: string) => void;
-  agreement?: boolean;
 }) {
   const { project } = controller;
   const proposal = project.proposal ?? newProposal();
   const client = project.clientDetails ?? emptyClientDetails;
   const pages = allPages(project);
- const page=activePage(pages,project.activePageId);
+  const page = activePage(pages, project.activePageId);
   const open = project.questions.filter((q) => !q.answer.trim()).length;
   const developer = project.role === "developer";
-  const [editStack,setEditStack]=useState(false);
+  const [editPlan, setEditPlan] = useState(false);
+
   const [feedback, setFeedback] = useState("");
   const [showDetails, setShowDetails] = useState(false);
-  const editable = developer && proposal.status !== "accepted";
+  const active = hasProject(project);
+  const editable = active && developer && proposal.status !== "accepted";
   function update(patch: Partial<ProjectProposal>) {
     if (!editable) return;
     controller.updateProject((c) => ({
@@ -63,21 +77,19 @@ export function ProposalWorkspace({
     }));
     controller.showToast("Proposal ready for client review in this workspace.");
   }
-  const advance =
-    proposal.cost && proposal.advance
-      ? (Number(proposal.cost) * Number(proposal.advance)) / 100
-      : null;
   return (
     <div className="proposal-layout">
-      <div className="proposal-main panel">
+      <div className="proposal-main">
         <div className="studio-heading">
           <div>
-            <h1>{agreement ? "Agreement" : "Project proposal"}</h1>
-            <p className="muted">{project.title || "Untitled project"}</p>
+            <h1>Project proposal</h1>
+            <p className="muted">
+              {project.title || "Awaiting a client brief"}
+            </p>
           </div>
           <div className="row wrap">
-            <Button onClick={() => navigate("studio")}>
-              <ExternalLink size={16} /> View client design
+            <Button disabled={!active} onClick={() => navigate("studio")}>
+              <ExternalLink size={16} /> View design
             </Button>
             {developer && (
               <Button
@@ -96,12 +108,30 @@ export function ProposalWorkspace({
           </div>
         </div>
         <div className="proposal-progress panel">
-          <span className="icon-heading">{project.sentToDeveloper?<CheckCircle2 className="ready" size={19}/>:<Layers3 size={19}/>}
-            {project.sentToDeveloper
-              ? "Client brief received"
-              : "Client brief draft"}{" "}
-            · {open} open decisions
-          </span>
+          <button
+            className="icon-heading proposal-next"
+            onClick={() =>
+              navigate(
+                !active ? "projects" : open ? "questions" : "requirements",
+              )
+            }
+          >
+            {project.sentToDeveloper ? (
+              <CheckCircle2 className="ready" size={19} />
+            ) : (
+              <Layers3 size={19} />
+            )}
+            {!active
+              ? "Choose an incoming project"
+              : open
+                ? (developer ? "" : "Answer ") +
+                  open +
+                  (open === 1 ? " open question" : " open questions")
+                : project.sentToDeveloper
+                  ? "Approved brief"
+                  : "Review requirements"}
+            <ChevronRight size={17} />{" "}
+          </button>
           <div className="proposal-steps">
             <span className={proposal.status === "draft" ? "active" : ""}>
               Draft
@@ -115,139 +145,126 @@ export function ProposalWorkspace({
           </div>
         </div>
         <div className="proposal-sections">
-          <section className="panel proposal-card">
-            <div className="row">
-              <h2 className="icon-heading">
-                <Layers3 size={19} /> Scope & estimate
-              </h2>
-              <Pill>{proposal.status}</Pill>
-{editable && <button className="edit-section" onClick={()=>document.getElementById("proposal-scope")?.focus()}><Pencil size={15}/> Edit</button>}
-            </div>
-            <textarea id="proposal-scope" aria-label="Project summary" rows={1}
-                value={proposal.scope}
-                placeholder={
-                  project.analysis?.summary || "Describe the agreed scope"
-                }
-                readOnly={!editable}
-                onChange={(e) => update({ scope: e.target.value })}
-              />
-            <div className="estimate-grid">
-              {(
-                [
-                  ["cost", "Project cost (INR)"],
-                  ["days", "Delivery (days)"],
-                  ["advance", "Advance (%)"],
-                ] as const
-              ).map(([key, label]) => (
-                <Field key={key} label={label}>
-                  <input
-                    type="number"
-                    min={key === "days" ? 1 : 0}
-                    max={key === "advance" ? 100 : undefined}
-                    value={proposal[key]}
-                    readOnly={!editable}
-                    onChange={(e) => update({ [key]: e.target.value })}
-                  />
-                </Field>
-              ))}
-            </div>
-            {advance !== null && Number.isFinite(advance) && (
-              <p className="small muted">
-                Proposed advance: ₹{advance.toLocaleString("en-IN")}
-              </p>
-            )}
-          </section>
-          <section className="panel proposal-card">
-            <div className="row"><h2 className="icon-heading">
-              <Code2 size={19} /> Technology stack
-            </h2>
-<Pill>{proposal.status}</Pill>{editable && proposal.stack.trim() && <button className="edit-section" onClick={()=>setEditStack(!editStack)}><Pencil size={15}/>{editStack?"Done":"Edit"}</button>}</div>
-            {!editStack && proposal.stack.trim()?<div className="row wrap tech-chips">{proposal.stack.split(/[,;\n]+/).map((name,i)=>name.trim()&&<span key={i}>{name.trim()}</span>)}</div>:<Field label="Technologies">
-              <input
-                value={proposal.stack}
-                readOnly={!editable}
-                placeholder="Enter the proposed technologies"
-                onFocus={()=>setEditStack(true)} onChange={(e) => update({ stack: e.target.value })}
-              />
-            </Field>}
-          </section>
+          <EstimateCard
+            key={"estimate-" + project.localId}
+            proposal={proposal}
+            summary={project.analysis?.summary ?? ""}
+            editable={editable}
+            update={update}
+            blocked={
+              active && developer && (!project.sentToDeveloper || open > 0)
+            }
+          />
+          <TechnologyStack
+            key={project.localId}
+            editable={editable}
+            proposal={proposal}
+            onChange={(stack) => update({ stack })}
+          />
           <section className="panel proposal-card">
             <div className="row between">
               <h2 className="icon-heading">
                 <CalendarDays size={19} /> Delivery plan
               </h2>
-              <Pill>{proposal.status}</Pill>
-              {editable && (
+
+              {editable && proposal.milestones.length > 0 && (
+                <button
+                  className="edit-section"
+                  onClick={() => setEditPlan(!editPlan)}
+                >
+                  <Pencil size={15} />
+                  {editPlan ? "Done" : "Edit"}
+                </button>
+              )}
+              {editable && (editPlan || !proposal.milestones.length) && (
                 <Button
+                  extraClassName="add-milestone"
                   small
-                  onClick={() =>
+                  onClick={() => {
+                    setEditPlan(true);
                     update({
                       milestones: [
                         ...proposal.milestones,
                         { id: newId(), name: "", days: "" },
                       ],
-                    })
-                  }
+                    });
+                  }}
                 >
                   Add milestone
                 </Button>
               )}
             </div>
             {!proposal.milestones.length && (
-              <p className="small muted">No milestones proposed.</p>
+              <p className="small muted">No milestones yet.</p>
             )}
-            {proposal.milestones.map((m, i) => (
-              <div className="milestone" key={m.id}>
-                <span>{i + 1}</span>
-                <input
-                  aria-label="Milestone"
-                  value={m.name}
-                  readOnly={!editable}
-                  onChange={(e) =>
-                    update({
-                      milestones: proposal.milestones.map((x) =>
-                        x.id === m.id ? { ...x, name: e.target.value } : x,
-                      ),
-                    })
-                  }
-                />
-                <input
-                  aria-label="Milestone days"
-                  type="number"
-                  min={1}
-                  value={m.days}
-                  readOnly={!editable}
-                  onChange={(e) =>
-                    update({
-                      milestones: proposal.milestones.map((x) =>
-                        x.id === m.id ? { ...x, days: e.target.value } : x,
-                      ),
-                    })
-                  }
-                />
-                <span>days</span>
-                {editable && (
-                  <Button
-                    small
-                    onClick={() =>
+            {!editable || !editPlan ? (
+              <ol className="delivery-summary">
+                {proposal.milestones.map((m, i) => (
+                  <li key={m.id}>
+                    <span>{i + 1}</span>
+                    <span>{m.name || "Unnamed milestone"}</span>
+                    <span>
+                      {m.days
+                        ? m.days + (m.days === "1" ? " day" : " days")
+                        : "To confirm"}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              proposal.milestones.map((m, i) => (
+                <div className="milestone" key={m.id}>
+                  <span>{i + 1}</span>
+                  <input
+                    aria-label="Milestone"
+                    value={m.name}
+                    readOnly={!editable}
+                    onChange={(e) =>
                       update({
-                        milestones: proposal.milestones.filter(
-                          (x) => x.id !== m.id,
+                        milestones: proposal.milestones.map((x) =>
+                          x.id === m.id ? { ...x, name: e.target.value } : x,
                         ),
                       })
                     }
-                  >
-                    ×
-                  </Button>
-                )}
-              </div>
-            ))}
+                  />
+                  <input
+                    aria-label="Milestone days"
+                    type="number"
+                    min={1}
+                    value={m.days}
+                    readOnly={!editable}
+                    onChange={(e) =>
+                      update({
+                        milestones: proposal.milestones.map((x) =>
+                          x.id === m.id ? { ...x, days: e.target.value } : x,
+                        ),
+                      })
+                    }
+                  />
+                  <span>days</span>
+                  {editable && (
+                    <Button
+                      small
+                      onClick={() =>
+                        update({
+                          milestones: proposal.milestones.filter(
+                            (x) => x.id !== m.id,
+                          ),
+                        })
+                      }
+                    >
+                      ×
+                    </Button>
+                  )}
+                </div>
+              ))
+            )}
           </section>
-          <section className="panel proposal-card">
-            <details open={agreement || undefined}>
+          <section className="panel proposal-card agreement-card">
+            <details>
               <summary>
                 <strong className="icon-heading">
-                  <Handshake size={19} /> Agreement terms <Pill>{proposal.status}</Pill>
+                  <ShieldCheck size={19} /> Agreement terms{" "}
                 </strong>
                 <span className="terms-link">Review terms ›</span>
               </summary>
@@ -267,7 +284,10 @@ export function ProposalWorkspace({
                   />
                 </Field>
               </div>
-            </details>{proposal.terms && <p className="terms-summary">{proposal.terms}</p>}
+            </details>
+            <p className="terms-summary muted">
+              {proposal.terms || "Terms not finalized."}
+            </p>
           </section>
           {proposal.feedback && (
             <section className="panel proposal-card">
@@ -321,16 +341,9 @@ export function ProposalWorkspace({
               <Pill kind="done">Accepted in this workspace</Pill>
             </section>
           )}
-          {developer && (!project.sentToDeveloper || open > 0) && (
-            <p className="small muted">
-              The client must approve scope and resolve outstanding questions
-              before the proposal can be shared.
-            </p>
-          )}
-          {developer && !proposalReady(proposal) && (
-            <p className="small muted">
-              Complete scope, estimate, stack, milestones and terms before
-              sharing.
+          {active && developer && !proposalReady(proposal) && (
+            <p className="proposal-hint muted">
+              <CheckCircle2 size={19} /> Complete the proposal before sharing.
             </p>
           )}
         </div>
@@ -351,24 +364,36 @@ export function ProposalWorkspace({
               </div>
             </div>
           </div>
-          {(
-            [
-              ["email", "Email"],
-              ["goal", "Project goal"],
-              ["budget", "Budget expectation"],
-              ["deadline", "Preferred deadline"],
-            ] as const
-          ).map(([key, label]) => (
-            <div className="client-info" key={key}>
-              <strong>{label}</strong>
-              <span>{client[key] || "To confirm"}</span>
+          <div className="client-info">
+            <span className="row">
+              <Mail size={18} /> Email
+            </span>
+            <span className="client-email" title={client.email}>
+              {client.email || "To confirm"}
+            </span>
+          </div>
+          <div className="client-info">
+            <strong>Project goal</strong>
+            <span>{client.goal || "To confirm"}</span>
+          </div>
+          <div className="client-constraints metric-strip">
+            <div>
+              <span>Budget expectation</span>
+              <strong>{formatBudget(client.budget)}</strong>
             </div>
-          ))}
-          <Button onClick={() => setShowDetails((v) => !v)}>
-            <UserRound size={17}/>{showDetails ? "Close client profile" : "View client profile"}
+            <div>
+              <span>Preferred deadline</span>
+              <strong>{client.deadline || "To confirm"}</strong>
+            </div>
+          </div>
+          <Button disabled={!active} onClick={() => setShowDetails((v) => !v)}>
+            <UserRound size={17} />
+            {showDetails ? "Close client profile" : "View client profile"}
           </Button>
           {showDetails && (
             <div className="stack">
+              <strong>Email</strong>
+              <p>{client.email || "Not provided"}</p>
               <strong>Original request</strong>
               <p>{project.raw || "Not provided"}</p>
             </div>
@@ -378,21 +403,89 @@ export function ProposalWorkspace({
           <h2 className="icon-heading">
             <Monitor size={19} /> Client design
           </h2>
-          {page && <>
-          <div className="preview-picker">
-             <select aria-label="Client design page" value={page.id} onChange={event=>{
-               const id=event.target.value;
-               controller.updateProject(current=>switchPage(current,id));
-             }}>{pages.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
-             <span className="small muted">{pages.length} {project.pageScopeConfirmed?"confirmed":"proposed"} {pages.length===1?"page":"pages"}</span>
-          </div>
-          <div className="proposal-thumbnail">
-           {page.blocks.length ? <CanvasViewport device="desktop" thumbnail pageId={page.id}>
-            <DesignCanvas title={project.title} blocks={page.blocks}/>
-           </CanvasViewport>:<p className="small muted">No sections on this page yet.</p>}
-          </div>
-          </>}
-          <Button onClick={() => navigate("studio")}><ExternalLink size={17}/>Open design</Button>
+          {page && (
+            <>
+              <div className="proposal-thumbnail">
+                {page.blocks.length ? (
+                  <CanvasViewport device="desktop" thumbnail pageId={page.id}>
+                    <DesignCanvas
+                      title={project.title}
+                      blocks={page.blocks}
+                      pages={pages}
+                    />
+                  </CanvasViewport>
+                ) : (
+                  <p className="small muted">No sections on this page yet.</p>
+                )}
+              </div>
+              <div className="design-page-summary">
+                {" "}
+                <strong>
+                  {pages.length}{" "}
+                  {project.pageScopeConfirmed ? "confirmed" : "proposed"}{" "}
+                  {pages.length === 1 ? "page" : "pages"}
+                </strong>
+                <div className="design-page-names">
+                  {pages.slice(0, 4).map((item) => (
+                    <button
+                      key={item.id}
+                      aria-pressed={page.id === item.id}
+                      onClick={() =>
+                        controller.updateProject((current) =>
+                          switchPage(current, item.id),
+                        )
+                      }
+                    >
+                      {item.name}
+                    </button>
+                  ))}
+                </div>
+                {pages.length > 4 && (
+                  <div className="preview-picker">
+                    <select
+                      aria-label="Client design page"
+                      value={page.id}
+                      onChange={(event) => {
+                        const id = event.target.value;
+                        controller.updateProject((current) =>
+                          switchPage(current, id),
+                        );
+                      }}
+                    >
+                      {pages.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+          {!page && (
+            <div className="proposal-thumbnail empty-design">
+              <Monitor size={30} />
+              <p className="small muted">
+                The selected client’s design will appear here.
+              </p>
+              {!active && (
+                <Button
+                  primary
+                  onClick={() => {
+                    controller.setRole("client");
+                    navigate("intake");
+                  }}
+                >
+                  Start a client brief
+                </Button>
+              )}
+            </div>
+          )}
+          <Button disabled={!page} onClick={() => navigate("studio")}>
+            <ExternalLink size={17} />
+            Open design
+          </Button>
         </section>
       </aside>
     </div>

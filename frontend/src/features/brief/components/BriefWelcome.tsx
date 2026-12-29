@@ -9,14 +9,16 @@ import {
   ClipboardCheck,
   ShieldCheck,
 } from "lucide-react";
-import { hasProject } from "@/features/brief/workspace";
+import { defaultWorkspaceRoute } from "@/features/brief/workspace";
 export function BriefWelcome({ controller, navigate }: BriefScreenProps) {
   function enter(role: "client" | "developer") {
     controller.setRole(role);
     navigate(
-      role === "client" && !hasProject(controller.project)
-        ? "intake"
-        : "projects",
+      defaultWorkspaceRoute({
+        ...controller.project,
+        role,
+        roleChosen: true,
+      }),
     );
   }
   return (

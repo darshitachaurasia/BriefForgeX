@@ -1,28 +1,40 @@
 import type { BriefScreenProps } from "../hooks/use-brief-project";
-import { FolderOpen, Plus } from "lucide-react";
-import { Button, Pill } from "@/components/common/BriefPrimitives";
-import { wasSubmitted } from "@/features/brief/workspace";
+import { FolderOpen } from "lucide-react";
+import { Button, Pill, PageHeading } from "@/components/common/BriefPrimitives";
+import {
+  defaultWorkspaceRoute,
+  wasSubmitted,
+} from "@/features/brief/workspace";
 export function BriefProjects({ controller, navigate }: BriefScreenProps) {
   const { project, projects } = controller;
   const client = project.role === "client";
   const visible = client ? projects : projects.filter(wasSubmitted);
   return (
     <>
-      <div className="studio-heading projects-heading">
-        <div>
-          <h1>{client ? "Your projects" : "Incoming projects"}</h1>
-          <p className="muted">
-            {client
-              ? "Review a draft or start a new request."
-              : "Projects submitted by the client, including revisions."}
-          </p>
-        </div>
-        {client && (
-          <Button primary onClick={() => navigate("intake")}>
-            <Plus size={18} /> New project
-          </Button>
-        )}
-      </div>
+      <PageHeading
+        title={client ? "My projects" : "Incoming projects"}
+        label="Projects"
+        description={
+          client
+            ? "Open a saved design or start a new request."
+            : "Review submitted briefs and their latest revisions."
+        }
+        actions={
+          client ? (
+            <Button
+              extraClassName="mobile-project-action"
+              primary
+              onClick={() => navigate("intake")}
+            >
+              Start a request
+            </Button>
+          ) : (
+            <Button primary onClick={() => navigate("technical")}>
+              Project proposal
+            </Button>
+          )
+        }
+      />
       {!visible.length ? (
         <div className="panel empty-projects">
           <span className="empty-icon">
@@ -34,11 +46,6 @@ export function BriefProjects({ controller, navigate }: BriefScreenProps) {
               ? "Describe your project to generate an editable brief and proposed design."
               : "Approved client requests appear here."}
           </p>
-          {client && (
-            <Button primary onClick={() => navigate("intake")}>
-              <Plus size={18} /> Create your first project
-            </Button>
-          )}
         </div>
       ) : (
         <section className="panel">
@@ -78,7 +85,13 @@ export function BriefProjects({ controller, navigate }: BriefScreenProps) {
                 <Button
                   onClick={() => {
                     if (item.localId) controller.openProject(item.localId);
-                    navigate(client ? "brief" : "requirements");
+                    navigate(
+                      defaultWorkspaceRoute({
+                        ...item,
+                        role: project.role,
+                        roleChosen: true,
+                      }),
+                    );
                   }}
                 >
                   Open

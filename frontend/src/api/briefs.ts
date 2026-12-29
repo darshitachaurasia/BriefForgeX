@@ -3,7 +3,7 @@ import type {
   BriefAnalysis,
   BriefAnalyzeRequest,
 } from "@bfx/shared";
-import { BriefAnalysisSchema } from "@bfx/shared";
+import { BriefAnalysisSchema, hasExactEvidence } from "@bfx/shared";
 
 export class BriefApiError extends Error {
   constructor(
@@ -50,5 +50,13 @@ export async function analyzeBrief(
       "The server returned an invalid brief",
     );
   }
+  if (
+    parsed.data.projectTitle !== input.title ||
+    !hasExactEvidence(parsed.data, input.request)
+  )
+    throw new BriefApiError(
+      "AI_INVALID_SOURCE",
+      "The brief did not match your request. Please retry or create it manually.",
+    );
   return parsed.data;
 }

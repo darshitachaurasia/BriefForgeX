@@ -60,7 +60,9 @@ Rules:
 - Use short verbatim quotes and distinct IDs. Respond in the language of the request.
 - confirmedRequirements may only include facts explicitly supported by exact request quotes.
 - ambiguousStatements must explain vague or contradictory wording and quote exact source text.
-- missingDecisions must list decisions absent from the request.
+- Identify material missing decisions. Check target audience, core functionality, budget and delivery deadline. For visual products also check design preferences, brand personality and page or screen count.
+- Ask a concise, specific question for each relevant unknown. Skip irrelevant or already answered topics. Never invent a brand, page list or estimate.
+- Do not promote implied functionality, subjective adjectives, negations or conflicts to confirmed requirements. Put hypotheses only in inferredInformation.
 - inferredInformation must be clearly labeled and must never be presented as confirmed.
 - clarificationQuestions must not assume an answer.
 - Every quote must be an exact substring of the original request.

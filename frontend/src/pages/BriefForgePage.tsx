@@ -1,3 +1,4 @@
+import { DeveloperDeliverables } from "@/features/proposal/DeveloperDeliverables";
 import { useEffect, useState } from "react";
 import { BriefShell } from "@/components/layout/BriefShell";
 import {
@@ -35,14 +36,14 @@ const titleNames: Record<string, string> = {
   technical: "Project proposal",
   plan: "Technical plan",
   scope: "Page scope",
-  agreement: "Agreement",
   handoff: "Shared brief",
   history: "Revision history",
-  architecture: "Product plan",
+  architecture: "Studio guide",
 };
 
 function currentRoute() {
-  return window.location.hash.slice(1).split("?")[0] || "";
+  const route = window.location.hash.slice(1).split("?")[0] || "";
+  return route === "agreement" ? "technical" : route;
 }
 
 export function BriefForgePage() {
@@ -114,9 +115,6 @@ export function BriefForgePage() {
     case "scope":
       content = <PageScope {...screenProps} />;
       break;
-    case "agreement":
-      content = <ProposalWorkspace {...screenProps} agreement />;
-      break;
     case "review":
       content = <BriefReview {...screenProps} />;
       break;
@@ -146,6 +144,11 @@ export function BriefForgePage() {
     <>
       <BriefShell
         route={route}
+        sidebarPanel={
+          route === "technical" && controller.project.role === "developer" ? (
+            <DeveloperDeliverables {...screenProps} />
+          ) : null
+        }
         pageHeader={route === "intake" ? <BriefIntakeHeading /> : undefined}
         project={controller.project}
         mobileOpen={mobileOpen}
@@ -164,13 +167,11 @@ export function BriefForgePage() {
         onRoleChange={(role) => {
           controller.setRole(role);
           navigate(
-            role === "client"
-              ? hasActiveProject
-                ? "brief"
-                : "intake"
-              : hasActiveProject
-                ? "technical"
-                : "projects",
+            defaultWorkspaceRoute({
+              ...controller.project,
+              role,
+              roleChosen: true,
+            }),
           );
         }}
       >

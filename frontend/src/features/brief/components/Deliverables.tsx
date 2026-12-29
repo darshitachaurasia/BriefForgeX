@@ -4,30 +4,44 @@ import type { BriefController } from "../hooks/use-brief-project";
 export function Deliverables({ controller }: { controller: BriefController }) {
   const { project } = controller;
   const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState<string>();
   const items = project.analysis?.deliverables ?? [];
-  function add() {
+  function saveDeliverable() {
     const name = draft.trim();
     if (!name || items.includes(name)) {
       controller.showToast("Enter a new deliverable.");
       return;
     }
-    controller.commitProject("Deliverable added", name, (current) =>
-      current.analysis
-        ? {
-            ...current,
-            analysis: { ...current.analysis, deliverables: [...items, name] },
-          }
-        : current,
+    controller.commitProject(
+      editing ? "Deliverable renamed" : "Deliverable added",
+      name,
+      (current) =>
+        current.analysis
+          ? {
+              ...current,
+              analysis: {
+                ...current.analysis,
+                deliverables: editing
+                  ? items.map((item) => (item === editing ? name : item))
+                  : [...items, name],
+              },
+              deliverablesCompleted: current.deliverablesCompleted.filter(
+                (value) => value !== editing,
+              ),
+            }
+          : current,
     );
     setDraft("");
+    setEditing(undefined);
   }
   return (
     <>
       {items.map((item) => (
-        <div key={item} className="row between req">
+        <div key={item} className="row wrap checklist-item">
           <label className="row">
             <input
               type="checkbox"
+              disabled={project.role !== "client"}
               checked={project.deliverablesCompleted.includes(item)}
               onChange={(event) => {
                 const checked = event.target.checked;
@@ -49,6 +63,16 @@ export function Deliverables({ controller }: { controller: BriefController }) {
           </label>
           <Button
             small
+            onClick={() => {
+              setEditing(item);
+              setDraft(item);
+            }}
+          >
+            Rename
+          </Button>
+          <Button
+            small
+            disabled={item === editing}
             danger
             onClick={() =>
               controller.commitProject(
@@ -77,20 +101,33 @@ export function Deliverables({ controller }: { controller: BriefController }) {
           </Button>
         </div>
       ))}
-      <Field label="New deliverable">
-        <input
-          maxLength={500}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-      </Field>
-      <Button
-        small
-        disabled={!draft.trim() || items.length >= 100}
-        onClick={add}
-      >
-        Add deliverable
-      </Button>
+      <div className="deliverable-editor">
+        <Field label={editing ? "Deliverable name" : "New deliverable"}>
+          <input
+            maxLength={500}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </Field>
+        <Button
+          small
+          disabled={!draft.trim() || (!editing && items.length >= 100)}
+          onClick={saveDeliverable}
+        >
+          {editing ? "Save deliverable" : "Add deliverable"}
+        </Button>
+        {editing && (
+          <Button
+            small
+            onClick={() => {
+              setEditing(undefined);
+              setDraft("");
+            }}
+          >
+            Cancel rename
+          </Button>
+        )}
+      </div>{" "}
     </>
   );
 }

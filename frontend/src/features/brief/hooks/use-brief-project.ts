@@ -155,14 +155,15 @@ export function useBriefProject() {
               analysis: project.analysis
                 ? {
                     ...project.analysis,
-                    confirmedRequirements: project.requirements.map(
-                      ({ id, name, quote }) => ({ id, name, quote }),
-                    ),
+                    confirmedRequirements: project.requirements
+                      .filter((item) => item.kind === "confirmed")
+                      .map(({ id, name, quote }) => ({ id, name, quote })),
                   }
                 : undefined,
               requirements: project.requirements,
               questions: project.questions,
               deliverablesCompleted: project.deliverablesCompleted,
+              developerCompleted: project.developerCompleted ?? [],
               blocks: project.blocks,
               pages: allPages(project),
               clientDetails: project.clientDetails,

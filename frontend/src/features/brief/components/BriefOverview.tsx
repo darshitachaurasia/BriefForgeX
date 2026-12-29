@@ -1,3 +1,4 @@
+import { RequirementStatus } from "./RequirementStatus";
 import { AnalysisNotes } from "./AnalysisNotes";
 import {
   CheckCircle2,
@@ -6,9 +7,12 @@ import {
   FileText,
   PanelsTopLeft,
   Copy,
+  MessageCircle,
+  PencilLine,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
+  Panel,
   Button,
   Field,
   PageHeading,
@@ -18,6 +22,12 @@ import { Deliverables } from "./Deliverables";
 import type { BriefScreenProps } from "../hooks/use-brief-project";
 export function BriefOverview({ controller, navigate }: BriefScreenProps) {
   const { project } = controller;
+  useEffect(() => {
+    if (window.location.hash === "#brief?deliverables")
+      document
+        .getElementById("scope-deliverables")
+        ?.scrollIntoView({ block: "center" });
+  }, []);
   const [titleDraft, setTitleDraft] = useState(project.title);
   const [summaryDraft, setSummaryDraft] = useState(
     project.analysis?.summary ?? "",
@@ -30,16 +40,16 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
   const open = project.questions.filter(
     (question) => !question.answer.trim(),
   ).length;
+  const pending = project.requirements.filter(
+    (item) => item.kind === "pending",
+  ).length;
   const answered = project.questions.length - open;
-  const percent = project.questions.length
-    ? Math.round((answered / project.questions.length) * 100)
-    : 100;
   return (
     <>
       <PageHeading
         label="Brief overview"
         title={project.title}
-        description="Your local draft connects the original request, open questions and final decisions."
+        description="Check the evidence and resolve open decisions."
         actions={
           <>
             <Button onClick={() => navigate("studio")}>
@@ -58,77 +68,73 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
               }
             >
               {project.role === "client"
-                ? "Answer questions"
+                ? open
+                  ? "Answer questions"
+                  : "View questions"
                 : "Review requirements"}
             </Button>
           </>
         }
       />
-      <div className="grid3 metrics">
-        <div className="card metric">
-          <span className="label metric-label">
-            <CheckCircle2 size={18} /> Confirmed facts
-          </span>
-          <div className="stat">{project.requirements.length}</div>
-          <span className="small muted">From the request</span>
-        </div>
-        <div className={`card metric ${open ? "open" : ""}`}>
-          <span className="label metric-label">
-            <CircleHelp size={18} /> Open questions
-          </span>
-          <div className="stat">{open}</div>
-          <span className="small muted">Need clarification</span>
-        </div>
-        <div className="card metric">
-          <span className="label metric-label">
-            <ClipboardCheck size={18} /> Decisions answered
-          </span>
-          <div className="stat">
-            {answered}/{project.questions.length}
+      <div className="brief-metrics">
+        {(
+          [
+            [CheckCircle2, "Confirmed", project.requirements.length - pending],
+            [CircleHelp, "Open questions", open],
+            [ClipboardCheck, "Answered", answered],
+          ] as const
+        ).map(([Icon, label, value]) => (
+          <div key={label} className="card brief-metric">
+            <span className="icon-heading">
+              <Icon size={18} />
+              {label}
+            </span>
+            <strong>{value}</strong>
           </div>
-          <span className="small muted">Client input</span>
-        </div>
+        ))}
       </div>
-      <div className="overview-grid" style={{ marginTop: "var(--gutter)" }}>
+      <div className="overview-grid">
         <div className="stack">
-          <div className="panel">
-            <div className="panel-head">
-              <h2 className="icon-heading">
-                <CheckCircle2 size={19} />
-                Confirmed requirements
-              </h2>
+          <Panel
+            title="Requirements and evidence"
+            icon={CheckCircle2}
+            status={
               <Button small onClick={() => navigate("requirements")}>
                 Edit requirements
               </Button>
-            </div>
-            <div className="panel-body stack">
-              {!project.requirements.length && (
-                <p className="small muted">
-                  No source-backed requirements have been generated yet.
-                </p>
-              )}
-              {project.requirements.map((requirement) => (
-                <div className="req" key={requirement.id}>
-                  <div className="row between">
-                    <h3>{requirement.name}</h3>
-                    <Pill kind="done">Confirmed</Pill>
-                  </div>
-                  <div className="quote">“{requirement.quote}”</div>
-                  <p className="small muted" style={{ marginTop: 7 }}>
-                    Exact phrase from original request
-                  </p>
+            }
+          >
+            {!project.requirements.length && (
+              <p className="small muted">
+                No source-backed requirements have been generated yet.
+              </p>
+            )}
+            {pending > 0 && (
+              <p className="small muted">
+                Compare each proposed requirement with its quote. Edit or remove
+                unsupported interpretations before confirming.
+              </p>
+            )}
+            {project.requirements.map((requirement) => (
+              <div className="scope-entry" key={requirement.id}>
+                <div className="row between wrap">
+                  <h3>{requirement.name}</h3>
+                  <RequirementStatus
+                    controller={controller}
+                    item={requirement}
+                  />
                 </div>
-              ))}
-            </div>
-          </div>
+                <blockquote>“{requirement.quote}”</blockquote>
+              </div>
+            ))}
+          </Panel>
           {project.analysis && (
             <>
-              <div className="panel">
-                <div className="panel-head">
-                  <h2>{project.manual ? "Manual draft" : "Generated draft"}</h2>
-                  <Pill kind="done">Editable</Pill>
-                </div>
-                <div className="panel-body stack">
+              <Panel
+                title={project.manual ? "Manual draft" : "Generated draft"}
+                icon={PencilLine}
+              >
+                <div className="draft-fields">
                   <Field label="Project title">
                     <input
                       maxLength={120}
@@ -138,12 +144,14 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
                   </Field>
                   <Field label="Summary">
                     <textarea
-                      rows={4}
+                      rows={2}
                       maxLength={3000}
                       value={summaryDraft}
                       onChange={(event) => setSummaryDraft(event.target.value)}
                     />
                   </Field>
+                </div>
+                <div className="row between wrap draft-save">
                   <Button
                     primary
                     onClick={() => {
@@ -179,52 +187,35 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
                     Save brief edits
                   </Button>
                   <p className="small muted">
-                    The original request and AI source quotations are retained
-                    separately and are not changed by these edits.
+                    Original request and quotes are preserved.
                   </p>
                 </div>
-              </div>
-              <div className="panel">
-                <div className="panel-head">
-                  <h2 className="icon-heading">
-                    <CircleHelp size={19} />
-                    Request analysis
-                  </h2>
-                </div>
-                <div className="panel-body stack">
-                  <AnalysisNotes controller={controller} />
-                </div>
-              </div>
-              <div className="panel">
-                <div className="panel-head">
-                  <h2 className="icon-heading">
-                    <ClipboardCheck size={19} />
-                    Deliverables
-                  </h2>
-                </div>
-                <div className="panel-body stack">
-                  <Deliverables controller={controller} />
-                </div>
-              </div>
+              </Panel>
+              <Panel
+                title={<span id="scope-deliverables">Deliverables</span>}
+                icon={ClipboardCheck}
+              >
+                <Deliverables controller={controller} />
+              </Panel>
             </>
           )}
         </div>
-        <div className="stack">
-          <div className="card stack">
-            <div className="row between">
-              <h2 className="icon-heading">
-                <FileText size={19} />
-                Original request
-              </h2>
-              <span className="eyebrow muted">Source</span>
-            </div>
-            <p className="source">{project.raw}</p>
-          </div>
+        <aside className="stack">
+          <Panel title="Original request" icon={FileText}>
+            <blockquote>{project.raw}</blockquote>
+          </Panel>
+          {project.analysis &&
+            (project.analysis.ambiguousStatements.length > 0 ||
+              project.analysis.missingDecisions.length > 0 ||
+              project.analysis.inferredInformation.length > 0) && (
+              <Panel title="Request analysis" icon={CircleHelp}>
+                <AnalysisNotes controller={controller} />
+              </Panel>
+            )}
           {project.questions.length > 0 && (
-            <div className="card stack">
-              <h2>Clarification questions</h2>
+            <Panel title="Clarification questions" icon={MessageCircle}>
               {project.questions.map((question) => (
-                <div key={question.id}>
+                <div className="scope-entry" key={question.id}>
                   <strong>{question.name}</strong>
                   <p>{question.answer || "Awaiting client response"}</p>
                 </div>
@@ -232,34 +223,29 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
               <Button onClick={() => navigate("questions")}>
                 View clarifications
               </Button>
-            </div>
+            </Panel>
           )}
-          <div className="card stack">
-            <h2 className="icon-heading">
-              <CheckCircle2 size={19} />
-              Readiness
-            </h2>
-            <div className="row between">
-              <span className="small">Questions answered</span>
-              <strong>{percent}%</strong>
-            </div>
-            <div className="progress">
-              <i style={{ width: `${percent}%` }} />
-            </div>
-            <Pill kind={project.approved ? "done" : open ? "open" : "done"}>
+          <Panel title="Scope review" icon={CheckCircle2}>
+            <Pill
+              kind={
+                project.approved ? "done" : open || pending ? "open" : "done"
+              }
+            >
               {project.approved
                 ? "Approved"
                 : !project.analysis
                   ? "Awaiting analysis"
-                  : open
-                    ? "Needs clarification"
-                    : "Ready for review"}
+                  : pending
+                    ? "Requirements need confirmation"
+                    : open
+                      ? "Needs clarification"
+                      : "Ready for review"}
             </Pill>
             <Button onClick={() => navigate("review")}>
               Review shared scope
             </Button>
-          </div>
-        </div>
+          </Panel>
+        </aside>
       </div>
     </>
   );

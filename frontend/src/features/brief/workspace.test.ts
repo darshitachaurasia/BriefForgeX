@@ -6,28 +6,28 @@ import {
   wasSubmitted,
 } from "./workspace";
 
-test("new visitors choose a role, then clients start with the request form", () => {
+test("new visitors choose a role, then each studio opens its main screen", () => {
   expect(defaultWorkspaceRoute(createDefaultProject())).toBe("welcome");
   expect(
     defaultWorkspaceRoute({ ...createDefaultProject(), roleChosen: true }),
-  ).toBe("intake");
+  ).toBe("studio");
   expect(
     defaultWorkspaceRoute({
       ...createDefaultProject(),
       role: "developer",
       roleChosen: true,
     }),
-  ).toBe("projects");
+  ).toBe("technical");
 });
 
-test("an existing client resumes their brief", () => {
+test("an existing client resumes their design", () => {
   expect(
     defaultWorkspaceRoute({
       ...createDefaultProject(),
       title: "Project",
       raw: "Build a website",
     }),
-  ).toBe("brief");
+  ).toBe("studio");
 });
 
 test("a submitted project remains visible during scope revision", () => {
@@ -57,5 +57,17 @@ test("the new request hides previous project navigation without losing the activ
   expect(shouldShowProjectNavigation("brief", createDefaultProject())).toBe(
     false,
   );
-  expect(defaultWorkspaceRoute(project)).toBe("brief");
+  expect(defaultWorkspaceRoute(project)).toBe("studio");
+});
+
+test("developers resume the proposal workspace with an existing client brief", () => {
+  expect(
+    defaultWorkspaceRoute({
+      ...createDefaultProject(),
+      role: "developer",
+      roleChosen: true,
+      title: "Library",
+      raw: "Build a library site",
+    }),
+  ).toBe("technical");
 });

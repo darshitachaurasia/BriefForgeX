@@ -1,5 +1,14 @@
+import { SelectionTools } from "./SelectionTools";
+import type { CanvasLabel } from "@/features/brief/types";
+import { useElementDrag } from "./use-element-drag";
+import type { ElementPosition } from "@/features/brief/types";
 import { createPortal } from "react-dom";
-import {ElementLayout} from "./ElementLayout";
+import {
+  ElementLayout,
+  TextTools,
+  FontControls,
+  ColorControl,
+} from "./ElementLayout";
 import { CanvasViewport } from "./CanvasViewport";
 import { BlockContentEditor } from "./BlockContentEditor";
 import { useRef, useState } from "react";
@@ -35,10 +44,12 @@ import type {
   CanvasElement,
 } from "@/features/brief/types";
 import {
-  activePage,spacingSides,
+  activePage,
+  spacingSides,
   allPages,
   elementStyle,
   moveBlockAt,
+  sectionDropTarget,
   switchPage,
 } from "./studio-model";
 
@@ -61,7 +72,54 @@ const elementIcons = {
   Footer: PanelBottom,
 };
 
+function FeatureCard({
+  children,
+  active,
+  style,
+  position,
+  onMove,
+  onSelect,
+}: {
+  children: React.ReactNode;
+  active: boolean;
+  style: CSSProperties;
+  position: ElementPosition | undefined;
+  onMove: ((point: ElementPosition) => void) | undefined;
+  onSelect: () => void;
+}) {
+  const drag = useElementDrag(position, onMove);
+  return (
+    <div
+      {...drag.handlers}
+      onPointerDown={(event) => {
+        if (!onMove) return;
+        event.stopPropagation();
+        if ((event.target as Element).closest("[contenteditable]")) return;
+        onSelect();
+        drag.handlers.onPointerDown?.(event);
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+        onSelect();
+      }}
+      className={"live-feature" + (active ? " element-selected" : "")}
+      style={{
+        ...style,
+        position: "relative",
+        translate: drag.translate,
+        zIndex: drag.layer,
+      }}
+    >
+      <CheckCircle2 size={22} />
+      {children}
+    </div>
+  );
+}
+
 function InlineText({
+  accessibleName = "Edit canvas text",
+  position,
+  onMove,
   value,
   required = false,
   editable,
@@ -70,6 +128,9 @@ function InlineText({
   className,
   style,
 }: {
+  accessibleName?: string;
+  position: ElementPosition | undefined;
+  onMove?: (point: ElementPosition) => void;
   value: string;
   required?: boolean;
   editable: boolean;
@@ -78,14 +139,21 @@ function InlineText({
   className?: string;
   style: CSSProperties;
 }) {
+  const drag = useElementDrag(position, editable ? onMove : undefined);
   return (
     <span
+      {...drag.handlers}
       className={className}
-      style={style}
+      style={{
+        ...style,
+        translate: drag.translate,
+        position: "relative",
+        zIndex: drag.layer,
+      }}
       contentEditable={editable}
       suppressContentEditableWarning={editable}
       role={editable ? "textbox" : undefined}
-      aria-label={editable ? "Edit canvas text" : undefined}
+      aria-label={editable ? accessibleName : undefined}
       tabIndex={editable ? 0 : undefined}
       onClick={(event) => {
         event.stopPropagation();
@@ -118,8 +186,8 @@ function cssStyle(style: BlockStyle): CSSProperties {
     fontSize: style.fontSize,
     color: style.color || undefined,
     backgroundColor: style.background || undefined,
-    padding: spacingSides(style,"paddingSides").join("px ")+"px",
-    margin: spacingSides(style,"marginSides").join("px ")+"px",
+    padding: spacingSides(style, "paddingSides").join("px ") + "px",
+    margin: spacingSides(style, "marginSides").join("px ") + "px",
     textAlign: style.align,
     width: style.width ? `${style.width}%` : "fit-content",
     minHeight: style.minHeight || undefined,
@@ -127,36 +195,67 @@ function cssStyle(style: BlockStyle): CSSProperties {
     fontStyle: style.italic ? "italic" : undefined,
     textDecoration: style.underline ? "underline" : undefined,
     maxWidth: "100%",
-    justifySelf:style.align==="center"?"center":style.align==="right"?"end":"start",
+    justifySelf:
+      style.align === "center"
+        ? "center"
+        : style.align === "right"
+          ? "end"
+          : "start",
   };
+}
+
+type DropTarget = ReturnType<typeof sectionDropTarget>;
+function getTarget(container: Element, y: number, moving?: string) {
+  return sectionDropTarget(
+    Array.from(
+      container.querySelectorAll<HTMLElement>("[data-canvas-block]"),
+      (section) => {
+        const { top, bottom } = section.getBoundingClientRect();
+        return { id: section.dataset.canvasBlock!, top, bottom };
+      },
+    ),
+    y,
+    moving,
+  );
 }
 
 export function DesignCanvas({
   blocks,
+  pages = [],
   title,
   editable = false,
   selected = "",
   element = "block",
+  textTools,
   onSelect = () => {},
   onText = () => {},
+  device = "desktop",
+  onPosition,
+  onResize,
+  onLabel,
   onDropBlock = () => {},
-  onAdd = () => {},
+  insertion,
 }: {
   blocks: CanvasBlock[];
+  pages?: { name: string; id: string }[];
   title: string;
   editable?: boolean;
   selected?: string;
   element?: CanvasElement;
+  textTools?: React.ReactNode;
   onSelect?: (id: string, element: CanvasElement) => void;
   onText?: (
     id: string,
     field: "title" | "body" | "button",
     value: string,
   ) => void;
+  device?: "desktop" | "mobile";
+  onResize?: (values: Partial<BlockStyle>) => void;
+  onLabel?: (id: string, key: CanvasLabel, value: string) => void;
+  onPosition?: (id: string, key: string, point: ElementPosition) => void;
   onDropBlock?: (id: string, target: string, edge: "before" | "after") => void;
-  onAdd?: (type: CanvasBlock["type"], before?: string | null) => void;
+  insertion?: DropTarget;
 }) {
-  type DropTarget = { id: string; edge: "before" | "after" };
   type PointerDrag = {
     id: string;
     pointerId: number;
@@ -177,26 +276,19 @@ export function DesignCanvas({
   function targetAt(x: number, y: number, id: string): DropTarget | null {
     const canvas = canvasRef.current;
     if (!canvas) return null;
-    const bounds = canvas.getBoundingClientRect();
+    const bounds = (
+      canvas.closest(".canvas-viewport") ?? canvas
+    ).getBoundingClientRect();
     if (
-      x < bounds.left - 24 ||
-      x > bounds.right + 24 ||
-      y < bounds.top - 24 ||
-      y > bounds.bottom + 24
+      x < bounds.left ||
+      x > bounds.right ||
+      y < bounds.top ||
+      y > bounds.bottom
     )
       return null;
-    const sections = [
-      ...canvas.querySelectorAll<HTMLElement>("[data-canvas-block]"),
-    ].filter((section) => section.dataset.canvasBlock !== id);
-    for (const section of sections) {
-      const rect = section.getBoundingClientRect();
-      if (y < rect.top + rect.height / 2)
-        return { id: section.dataset.canvasBlock!, edge: "before" };
-    }
-    const last = sections.at(-1);
-    return last ? { id: last.dataset.canvasBlock!, edge: "after" } : null;
+    return getTarget(canvas, y, id);
   }
-  function begin(event: PointerEvent<HTMLButtonElement>, id: string) {
+  function begin(event: PointerEvent<HTMLElement>, id: string) {
     if (!editable || event.button !== 0 || pointer.current) return;
     event.preventDefault();
     event.stopPropagation();
@@ -212,7 +304,7 @@ export function DesignCanvas({
     };
     event.currentTarget.setPointerCapture(event.pointerId);
   }
-  function track(event: PointerEvent<HTMLButtonElement>) {
+  function track(event: PointerEvent<HTMLElement>) {
     const current = pointer.current;
     if (!current || current.pointerId !== event.pointerId) return;
     if (
@@ -249,7 +341,7 @@ export function DesignCanvas({
       current.frame = requestAnimationFrame(() => updateDrag(current));
     }
   }
-  function finish(event: PointerEvent<HTMLButtonElement>, cancel = false) {
+  function finish(event: PointerEvent<HTMLElement>, cancel = false) {
     const current = pointer.current;
     if (!current || current.pointerId !== event.pointerId) return;
     cancelAnimationFrame(current.frame);
@@ -266,57 +358,119 @@ export function DesignCanvas({
     const target = blocks[index + offset];
     if (target) onDropBlock(id, target.id, offset === -1 ? "before" : "after");
   }
-  function drop(event: DragEvent) {
-    if (!editable) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const data = event.dataTransfer.getData("text/plain");
-    if (
-      data.startsWith("palette:") &&
-      blockTypes.includes(data.slice(8) as CanvasBlock["type"])
-    )
-      onAdd(
-        data.slice(8) as CanvasBlock["type"],
-        (event.currentTarget as HTMLElement).dataset.canvasBlock ?? null,
-      );
+  const marker = dragging?.target ?? insertion;
+  const header =
+    blocks.find((item) =>
+      Object.keys({
+        ...item.labels,
+        ...item.elementStyles,
+        ...item.positions?.desktop,
+        ...item.positions?.mobile,
+      }).some((k) => k === "brand" || k.startsWith("link-")),
+    ) ?? blocks[0];
+  function label(
+    owner: CanvasBlock | undefined,
+    key: CanvasLabel,
+    fallback: string,
+    save?: (value: string) => void,
+  ) {
+    if (!owner) return fallback;
+    const style =
+      owner.elementStyles?.[key] ??
+      (key.startsWith("feature-") ? owner.elementStyles?.body : undefined);
+    return (
+      <InlineText
+        key={key}
+        accessibleName={
+          key === "brand"
+            ? "Edit site name"
+            : key.startsWith("link-")
+              ? "Edit navigation label " + fallback
+              : key.startsWith("field-")
+                ? "Edit form label " + fallback
+                : "Edit feature " + fallback
+        }
+        value={owner.labels?.[key] ?? fallback}
+        required
+        editable={editable}
+        position={owner.positions?.[device]?.[key]}
+        onMove={(point) => onPosition?.(owner.id, key, point)}
+        onSelect={() => onSelect(owner.id, key)}
+        onSave={save ?? ((value) => onLabel?.(owner.id, key, value))}
+        className={
+          (key.startsWith("feature-")
+            ? "live-feature-text "
+            : "canvas-label ") +
+          (editable && owner.id === selected && element === key
+            ? "element-selected"
+            : "")
+        }
+        style={style ? cssStyle(style) : {}}
+      />
+    );
   }
   return (
     <div
       ref={canvasRef}
       className={`studio-site ${editable ? "editing-site" : ""} ${dragging ? "is-dragging" : ""}`}
-      onDragOver={(e) => {
-        if (editable) e.preventDefault();
-      }}
-      onDrop={drop}
     >
       <div className="site-nav">
-        <strong>{title || "Untitled project"}</strong>
-        <span>Website preview</span>
+        <strong>{label(header, "brand", title || "Untitled project")}</strong>
+        <span className="site-links">
+          {pages
+            .slice(1, 4)
+            .map((page) =>
+              label(header, ("link-" + page.id) as CanvasLabel, page.name),
+            )}
+        </span>
       </div>
       {blocks.map((block, index) => {
         const selectedBlock = editable && block.id === selected;
+        const placement = (key: string) => ({
+          position: block.positions?.[device]?.[key],
+          onMove: (point: ElementPosition) =>
+            onPosition?.(block.id, key, point),
+        });
         const text = (key: "title" | "body" | "button", className: string) => (
           <InlineText
+            {...placement(key)}
             value={block[key]}
             required={key === "title"}
             editable={editable}
             onSave={(value) => onText(block.id, key, value)}
             onSelect={() => onSelect(block.id, key)}
-            style={{...cssStyle(elementStyle(block,key)),...(key==="title" && block.type==="Hero" && !block.elementStyles?.title?.width ? {maxWidth:undefined}: {})}}
+            style={{
+              ...cssStyle(elementStyle(block, key)),
+              ...(key === "title" &&
+              block.type === "Hero" &&
+              !block.elementStyles?.title?.width
+                ? { maxWidth: undefined }
+                : {}),
+            }}
             className={`${className} ${selectedBlock && element === key ? "element-selected" : ""}`}
           />
         );
         return (
           <section
             key={block.id}
-            data-canvas-block={editable ? block.id:undefined}
-            className={`live-block type-${block.type.toLowerCase()} ${selectedBlock && element === "block" ? "block-selected" : ""} ${dragging?.id === block.id ? "drag-source" : ""} ${dragging?.target?.id === block.id ? "drop-" + dragging.target.edge : ""}`}
+            data-canvas-block={editable ? block.id : undefined}
+            onPointerDown={(event) => {
+              if (
+                event.pointerType === "mouse" &&
+                !(event.target as Element).closest(
+                  ".block-toolbar, [contenteditable],button,a,input,textarea,select",
+                )
+              )
+                begin(event, block.id);
+            }}
+            onPointerMove={track}
+            onPointerUp={(event) => finish(event)}
+            onPointerCancel={(event) => finish(event, true)}
+            onLostPointerCapture={(event) => finish(event, true)}
+
+            className={`live-block type-${block.type.toLowerCase()} ${selectedBlock && element === "block" ? "block-selected" : ""} ${dragging?.id === block.id ? "drag-source" : ""} ${marker?.id === block.id ? "drop-" + marker.edge : ""}`}
             style={block.style ? cssStyle(block.style) : undefined}
             onClick={() => onSelect(block.id, "block")}
-            onDragOver={(e) => {
-              if (editable) e.preventDefault();
-            }}
-            onDrop={drop}
           >
             {editable && (
               <div
@@ -329,10 +483,6 @@ export function DesignCanvas({
                   title="Drag section to reorder"
                   aria-label={`Drag ${block.title} to reorder`}
                   onPointerDown={(event) => begin(event, block.id)}
-                  onPointerMove={track}
-                  onPointerUp={(event) => finish(event)}
-                  onPointerCancel={(event) => finish(event, true)}
-                  onLostPointerCapture={(event) => finish(event, true)}
                   onKeyDown={(event) => {
                     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
                       event.preventDefault();
@@ -374,15 +524,32 @@ export function DesignCanvas({
             {block.type === "Features" && block.body.includes(" · ") ? (
               <div className="live-feature-grid">
                 {block.body.split(" · ").map((item, index) => (
-                  <div className="live-feature" key={index}>
-                    <CheckCircle2 size={22} />
-                    <InlineText
-                      value={item}
-                      editable={editable}
-                      className={`live-feature-text ${selectedBlock && element === "body" ? "element-selected" : ""}`}
-                      style={cssStyle(elementStyle(block, "body"))}
-                      onSelect={() => onSelect(block.id, "body")}
-                      onSave={(value) =>
+                  <FeatureCard
+                    key={index}
+                    active={selectedBlock && element === "card-" + index}
+                    style={
+                      block.elementStyles?.[("card-" + index) as CanvasLabel]
+                        ? cssStyle(
+                            elementStyle(
+                              block,
+                              ("card-" + index) as CanvasLabel,
+                            ),
+                          )
+                        : {}
+                    }
+                    position={placement("card-" + index).position}
+                    onMove={
+                      editable ? placement("card-" + index).onMove : undefined
+                    }
+                    onSelect={() =>
+                      onSelect(block.id, ("card-" + index) as CanvasLabel)
+                    }
+                  >
+                    {label(
+                      block,
+                      ("feature-" + index) as CanvasLabel,
+                      item,
+                      (value) =>
                         onText(
                           block.id,
                           "body",
@@ -390,10 +557,9 @@ export function DesignCanvas({
                             .split(" · ")
                             .map((entry, i) => (i === index ? value : entry))
                             .join(" · "),
-                        )
-                      }
-                    />
-                  </div>
+                        ),
+                    )}
+                  </FeatureCard>
                 ))}
               </div>
             ) : (
@@ -401,9 +567,11 @@ export function DesignCanvas({
             )}
             {block.type === "Form" && (
               <div className="preview-form" aria-label="Proposed form fields">
-                <span>Name</span>
-                <span>Email</span>
-                <small>Fields need confirmation</small>
+                {label(block, "field-name", "Name")}
+                {label(block, "field-email", "Email")}
+                <small>
+                  {label(block, "field-note", "Fields need confirmation")}
+                </small>
               </div>
             )}
             {(block.button ||
@@ -414,6 +582,21 @@ export function DesignCanvas({
           </section>
         );
       })}
+      {editable && selected && textTools && onResize && onPosition && (
+        <SelectionTools
+          key={selected + element}
+          canvas={canvasRef}
+          section={element === "block"}
+          tools={textTools}
+          origin={
+            blocks.find((item) => item.id === selected)?.positions?.[device]?.[
+              element
+            ]
+          }
+          resize={onResize}
+          move={(point) => onPosition(selected, element, point)}
+        />
+      )}
       {dragging &&
         createPortal(
           <div
@@ -449,6 +632,32 @@ export function DesignStudio({
 }) {
   const { project } = controller;
   const editable = project.role === "client";
+  const [adding, setAdding] = useState<CanvasBlock["type"] | null>(null);
+  const [insertion, setInsertion] = useState<DropTarget>(null);
+  function paletteDrag(event: DragEvent) {
+    if (!adding || !editable || preview) return;
+    const viewport = (event.target as Element).closest(".canvas-viewport");
+    if (!viewport) {
+      setInsertion(null);
+      return;
+    }
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    const target = getTarget(viewport, event.clientY);
+    if (event.type === "drop") {
+      const index = project.blocks.findIndex((b) => b.id === target?.id);
+      const before =
+        target?.edge === "after" ? project.blocks[index + 1]?.id : target?.id;
+      if (page) controller.addBlock(adding, before ?? null);
+      else navigate("scope");
+      endPaletteDrag();
+    } else setInsertion(target);
+  }
+  function endPaletteDrag() {
+    setAdding(null);
+    setInsertion(null);
+    setPalette(false);
+  }
   const [palette, setPalette] = useState(false);
   const [preview, setPreview] = useState(false);
   const [tab, setTab] = useState<"properties" | "layers">("properties");
@@ -519,7 +728,18 @@ export function DesignStudio({
   ] as const;
   return (
     <div className="studio-grid">
-      <div className="studio-center">
+      <div
+        className="studio-center"
+        onDragOverCapture={paletteDrag}
+        onDropCapture={paletteDrag}
+        onDragLeave={(e) => {
+          if (
+            adding &&
+            !e.currentTarget.contains(e.relatedTarget as Node | null)
+          )
+            setInsertion(null);
+        }}
+      >
         <div className="studio-heading">
           <div className="row">
             <h1>{page?.name ?? "Design"}</h1>
@@ -568,7 +788,10 @@ export function DesignStudio({
           </div>
         )}
         {editable && !preview && palette && (
-          <div className="studio-palette panel">
+          <div
+            className="studio-palette panel"
+            style={adding ? { opacity: 0, pointerEvents: "none" } : undefined}
+          >
             <div className="row between">
               <strong>Elements</strong>
               <Button small onClick={() => setPalette(false)}>
@@ -583,10 +806,15 @@ export function DesignStudio({
                     key={type}
                     type="button"
                     draggable
-                    onDragEnd={() => setPalette(false)}
-                    onDragStart={(e) =>
-                      e.dataTransfer.setData("text/plain", `palette:${type}`)
-                    }
+                    onDragEnd={endPaletteDrag}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = "copy";
+                      e.dataTransfer.setData(
+                        "application/x-briefforgex-block",
+                        type,
+                      );
+                      setAdding(type);
+                    }}
                     onClick={() => {
                       if (page) controller.addBlock(type);
                       else navigate("scope");
@@ -614,14 +842,16 @@ export function DesignStudio({
                       disabled={!project.designUndo.length}
                       onClick={() => controller.restoreDesign("undo")}
                     >
-                      <Undo2 size={18} /><span className="sr-action">Undo</span>
+                      <Undo2 size={18} />
+                      <span className="sr-action">Undo</span>
                     </Button>
                     <Button
                       small
                       disabled={!project.designRedo.length}
                       onClick={() => controller.restoreDesign("redo")}
                     >
-                      <Redo2 size={18} /><span className="sr-action">Redo</span>
+                      <Redo2 size={18} />
+                      <span className="sr-action">Redo</span>
                     </Button>
                   </>
                 )}
@@ -648,6 +878,15 @@ export function DesignStudio({
           <DesignCanvas
             title={project.title}
             blocks={project.blocks}
+            pages={pages}
+            textTools={
+              style && (
+                <>
+                  <FontControls style={style} update={updateStyle} />
+                  <TextTools style={style} update={updateStyle} />
+                </>
+              )
+            }
             editable={editable && !preview}
             selected={project.selected}
             element={element}
@@ -655,8 +894,40 @@ export function DesignStudio({
             onText={(id, field, value) =>
               editBlock(id, (b) => ({ ...b, [field]: value }))
             }
+            device={device}
+            onResize={updateStyle}
+            onLabel={(id, key, value) =>
+              editBlock(id, (b) => ({
+                ...b,
+                labels: { ...b.labels, [key]: value },
+              }))
+            }
+            onPosition={(id, key, point) =>
+              editBlock(id, (b) => ({
+                ...b,
+                positions: {
+                  ...b.positions,
+                  [device]: {
+                    ...b.positions?.[device],
+                    [key]: {
+                      ...point,
+                      layer:
+                        1 +
+                        Math.max(
+                          0,
+                          ...project.blocks.flatMap((item) =>
+                            Object.values(item.positions?.[device] ?? {}).map(
+                              (pos) => pos.layer ?? 0,
+                            ),
+                          ),
+                        ),
+                    },
+                  },
+                },
+              }))
+            }
             onDropBlock={move}
-            onAdd={controller.addBlock}
+            insertion={insertion}
           />
         </CanvasViewport>
       </div>
@@ -721,129 +992,113 @@ export function DesignStudio({
               ) : block && style ? (
                 <div className="studio-properties">
                   <div className="studio-selection">
-                    {element==="block"?block.type:element} · {element==="block"?block.title:block[element] || block.type}
+                    {element === "block" ? block.type : element} ·{" "}
+                    {element === "block"
+                      ? block.title
+                      : element === "title" ||
+                          element === "body" ||
+                          element === "button"
+                        ? block[element] || block.type
+                        : (block.labels?.[element] ??
+                          (element.startsWith("feature-") ||
+                          element.startsWith("card-")
+                            ? block.body.split(" · ")[
+                                Number(element.split("-")[1])
+                              ]
+                            : "Canvas label"))}
                   </div>
-                  <label>
-                    Font
-                    <select
-                      value={style.fontFamily}
-                      onChange={(e) =>
-                        updateStyle({ fontFamily: e.target.value })
-                      }
-                    >
-                      <option>Inter</option>
-                      <option>Georgia</option>
-                      <option>Arial</option>
-                      <option>monospace</option>
-                    </select>
-                  </label>
-<label>Size<input type="number" min={8} max={96} value={style.fontSize} onChange={e=>updateStyle({fontSize:Math.min(96,Math.max(8,Number(e.target.value)))})}/></label>
-                  <label>
-                    Text color
-                    <input
-                      type="color"
-                      value={
-                        style.color ||
-                        (block.type === "Hero" && element !== "button"
-                          ? "#ffffff"
-                          : "#173b32")
-                      }
-                      onChange={(e) => updateStyle({ color: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Fill
-                    <input
-                      type="color"
-                      value={
-                        style.background ||
-                        (element === "button"
-                          ? "#dcefe1"
-                          : block.type === "Hero"
-                            ? "#173b32"
-                            : "#ffffff")
-                      }
-                      onChange={(e) =>
-                        updateStyle({ background: e.target.value })
-                      }
-                    />
-                  </label>
-                  <ElementLayout style={style} update={updateStyle}/>
+                  <FontControls style={style} update={updateStyle} />
+                  <ColorControl
+                    label="Text color"
+                    value={
+                      style.color ||
+                      (block.type === "Hero" && element !== "button"
+                        ? "#ffffff"
+                        : "#0f351e")
+                    }
+                    onChange={(color) => updateStyle({ color })}
+                  />
+                  <ColorControl
+                    label="Fill"
+                    value={
+                      style.background ||
+                      (element === "button"
+                        ? "#d9f3db"
+                        : block.type === "Hero"
+                          ? "#005430"
+                          : "#ffffff")
+                    }
+                    onChange={(background) => updateStyle({ background })}
+                  />
+                  <ElementLayout style={style} update={updateStyle} />
                   <div className="row between wrap">
-                    <div className="row style-format">
-                      <Button
-                        small
-                        primary={style.bold}
-                        onClick={() => updateStyle({ bold: !style.bold })}
-                      >
-                        B
-                      </Button>
-                      <Button
-                        small
-                        primary={style.italic}
-                        onClick={() => updateStyle({ italic: !style.italic })}
-                      >
-                        I
-                      </Button>
-                      <Button
-                        small
-                        primary={style.underline}
-                        onClick={() =>
-                          updateStyle({ underline: !style.underline })
-                        }
-                      >
-                        U
-                      </Button>
-                    </div>
+                    <TextTools style={style} update={updateStyle} />{" "}
                     <Button small danger onClick={remove}>
-                      <Trash2 size={15} /> Delete
+                      <Trash2 size={15} /> Delete section
                     </Button>
                   </div>
                   <details className="studio-sizing">
                     <summary>
                       Size & position <ChevronDown size={15} />
                     </summary>
-                    <div className="studio-number-grid">
-                      {numberFields
-                        .map(([key, label, min, max]) => (
-                          <label key={key}>
-                            {label}
-                            <input
-                              type="number"
-                              min={min}
-                              max={max}
-                              value={style[key]}
-                              onChange={(e) =>
-                                updateStyle({
-                                  [key]: Math.min(
-                                    max,
-                                    Math.max(min, Number(e.target.value)),
-                                  ),
-                                })
-                              }
-                            />
-                          </label>
-                        ))}
-                    </div>
-                  </details><details className="studio-sizing"><summary>Advanced <ChevronDown size={15}/></summary>                  <div className="row wrap">
-                    {(
-                      ["block", "title", "body", "button"] as CanvasElement[]
-                    ).map((part) => (
+                    {block.positions?.[device] && (
                       <Button
-                        key={part}
                         small
-                        primary={element === part}
-                        onClick={() => setElement(part)}
+                        onClick={() =>
+                          editBlock(block.id, (b) => ({
+                            ...b,
+                            positions: { ...b.positions, [device]: undefined },
+                          }))
+                        }
                       >
-                        {part}
+                        Reset section positions
                       </Button>
-                    ))}
-                  </div>
-                  <BlockContentEditor
-                    controller={controller}
-                    selected={block}
-                  />
-</details>
+                    )}
+                    <div className="studio-number-grid">
+                      {numberFields.map(([key, label, min, max]) => (
+                        <label key={key}>
+                          {label}
+                          <input
+                            type="number"
+                            min={min}
+                            max={max}
+                            value={style[key]}
+                            onChange={(e) =>
+                              updateStyle({
+                                [key]: Math.min(
+                                  max,
+                                  Math.max(min, Number(e.target.value)),
+                                ),
+                              })
+                            }
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </details>
+                  <details className="studio-sizing">
+                    <summary>
+                      Advanced <ChevronDown size={15} />
+                    </summary>{" "}
+                    <div className="row wrap">
+                      {(
+                        ["block", "title", "body", "button"] as CanvasElement[]
+                      ).map((part) => (
+                        <Button
+                          key={part}
+                          small
+                          primary={element === part}
+                          onClick={() => setElement(part)}
+                        >
+                          {part}
+                        </Button>
+                      ))}
+                    </div>
+                    <BlockContentEditor
+                      controller={controller}
+                      selected={block}
+                    />
+                  </details>
                 </div>
               ) : (
                 <p className="small muted">
@@ -874,7 +1129,7 @@ export function DesignStudio({
           <div className="progress">
             <i
               style={{
-                width: `${project.questions.length ? ((project.questions.length - open) / project.questions.length) * 100 : project.pageScopeConfirmed?100:0}%`,
+                width: `${project.questions.length ? ((project.questions.length - open) / project.questions.length) * 100 : project.pageScopeConfirmed ? 100 : 0}%`,
               }}
             />
           </div>

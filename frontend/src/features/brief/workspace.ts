@@ -33,9 +33,7 @@ export function archiveActive(
 
 export function defaultWorkspaceRoute(project: BriefProject): string {
   if (!hasProject(project) && !project.roleChosen) return "welcome";
-  if (project.role === "developer")
-    return hasProject(project) ? "technical" : "projects";
-  return hasProject(project) ? "brief" : "intake";
+  return project.role === "developer" ? "technical" : "studio";
 }
 
 /** Keep a previously submitted project visible while its next revision is reviewed. */

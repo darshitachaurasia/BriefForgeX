@@ -1,3 +1,4 @@
+import { suggestedTopics } from "./clarifications";
 import { describe, expect, it } from "vitest";
 import { createBrief, createDefaultProject } from "./project";
 
@@ -39,4 +40,24 @@ it("normalizes duplicate provider keys without losing source text", () => {
   expect(ai.requirements[0]?.id).not.toBe(ai.requirements[1]?.id);
   expect(ai.requirements[1]?.quote).toBe("books");
   expect(ai.manual).toBe(false);
+});
+
+it("offers optional clarifications without assigning requirements or repeating project decisions", () => {
+  const project = createBrief({
+    title: "Library",
+    request: "Make a site for a library",
+  });
+  expect(suggestedTopics(project)).toHaveLength(7);
+  const topics = suggestedTopics({
+    ...project,
+    pageScopeConfirmed: true,
+    raw: "Our budget and deadline are fixed.",
+  }).map(([name]) => name);
+  expect(topics).toEqual([
+    "Audience",
+    "Functionality",
+    "Visual style",
+    "Brand personality",
+  ]);
+  expect(project.questions).toEqual([]);
 });

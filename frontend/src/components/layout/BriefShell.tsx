@@ -14,7 +14,12 @@ import {
   Moon,
   Sun,
   Plus,
-  UsersRound, Inbox, Monitor, Flag, Scale, FileCheck2,
+  UsersRound,
+  Inbox,
+  Monitor,
+  Flag,
+  Scale,
+  FileCheck2,
   Code2,
   House,
   Clock3,
@@ -24,10 +29,11 @@ import {
 import type { ReactNode } from "react";
 import type { BriefProject } from "@/features/brief/types";
 import {
+  defaultWorkspaceRoute,
   hasProject,
   shouldShowProjectNavigation,
 } from "@/features/brief/workspace";
-import {DesignCanvas} from "@/features/editor/DesignStudio";
+import { DesignCanvas } from "@/features/editor/DesignStudio";
 import { allPages } from "@/features/editor/studio-model";
 import type { SyncStatus } from "@/store/brief-store";
 
@@ -44,7 +50,6 @@ const devNav = [
   ["studio", Monitor, "Client design"],
   ["questions", MessageCircle, "Questions"],
   ["technical", Layers3, "Project proposal"],
-  ["agreement", Handshake, "Agreement"],
   ["handoff", Flag, "Final handoff"],
 ] as const;
 export interface BriefShellProps {
@@ -60,6 +65,7 @@ export interface BriefShellProps {
   syncStatus: SyncStatus;
   children: ReactNode;
   pageHeader?: ReactNode;
+  sidebarPanel?: ReactNode;
 }
 export function BriefShell({
   route,
@@ -74,6 +80,7 @@ export function BriefShell({
   syncStatus,
   children,
   pageHeader,
+  sidebarPanel,
 }: BriefShellProps) {
   const [menu, setMenu] = useState(false);
   const [newPage, setNewPage] = useState(false);
@@ -106,9 +113,7 @@ export function BriefShell({
       ? showProjectNavigation
         ? clientNav
         : []
-      : showProjectNavigation
-        ? devNav
-        : devNav.slice(0, 1);
+      : devNav;
   const saved =
     syncStatus === "synced"
       ? "Synced"
@@ -157,8 +162,8 @@ export function BriefShell({
                     ["projects", "Projects"],
                     ["intake", "New request"],
                     ["history", "Revision history"],
-                    ["architecture", "Product plan"],
- ["welcome","Change workspace"],
+                    ["architecture", "Studio guide"],
+                    ["welcome", "Change workspace"],
                   ]
                     .filter(
                       ([r]) => r !== "intake" || project.role === "client",
@@ -265,11 +270,7 @@ export function BriefShell({
                 <button
                   type="button"
                   className="navitem intake-resume-button"
-                  onClick={() =>
-                    onNavigate(
-                      project.role === "client" ? "brief" : "technical",
-                    )
-                  }
+                  onClick={() => onNavigate(defaultWorkspaceRoute(project))}
                   title={project.title}
                 >
                   <ArrowLeft size={18} aria-hidden="true" />
@@ -286,6 +287,11 @@ export function BriefShell({
                   <button
                     key={screen}
                     type="button"
+                    disabled={
+                      !hasActiveProject &&
+                      screen !== "projects" &&
+                      screen !== "technical"
+                    }
                     aria-current={route === screen ? "page" : undefined}
                     className={`navitem ${route === screen ? "active" : ""}`}
                     onClick={() => onNavigate(screen)}
@@ -301,8 +307,8 @@ export function BriefShell({
                 ))}
                 {project.role === "client" && hasActiveProject && (
                   <button
-                    className={`navitem ${route === "agreement" ? "active" : ""}`}
-                    onClick={() => onNavigate("agreement")}
+                    className={`navitem ${route === "technical" ? "active" : ""}`}
+                    onClick={() => onNavigate("technical")}
                   >
                     <span className="navicon" aria-hidden="true">
                       <Handshake size={18} strokeWidth={1.8} />
@@ -312,11 +318,18 @@ export function BriefShell({
                 )}
               </div>
             )}
-            {project.role === "client" && route === "studio" ? (
+            {hasActiveProject &&
+            project.role === "client" &&
+            route === "studio" ? (
               <div className="panel sidebar-card sidebar-pages">
                 <div className="row between">
-                  <strong className="icon-heading"><Layers3 size={18}/> Pages</strong>
-                  <span className="small muted">{pages.length} {project.pageScopeConfirmed?"confirmed":"drafts"}</span>
+                  <strong className="icon-heading">
+                    <Layers3 size={18} /> Pages
+                  </strong>
+                  <span className="small muted">
+                    {pages.length}{" "}
+                    {project.pageScopeConfirmed ? "confirmed" : "drafts"}
+                  </span>
                 </div>
                 <div className="sidebar-page-list" ref={list}>
                   {pages.map((page) => (
@@ -327,7 +340,12 @@ export function BriefShell({
                       onClick={() => onPageChange(page.id)}
                     >
                       <span className="page-snapshot" aria-hidden="true" inert>
-                      {page.blocks.length>0 && <DesignCanvas title={project.title} blocks={page.blocks.slice(0,2)}/>}
+                        {page.blocks.length > 0 && (
+                          <DesignCanvas
+                            title={project.title}
+                            blocks={page.blocks.slice(0, 2)}
+                          />
+                        )}
                       </span>
                       <strong>{page.name}</strong>
                     </button>
@@ -385,53 +403,101 @@ export function BriefShell({
               </div>
             ) : showProjectNavigation ? (
               <div className="panel sidebar-card project-mini">
-               <strong className="project-name" title={project.title}>{project.title || "New project"}</strong>
-               {project.role==="developer"?<>
-               <button className="summary-link" aria-label="Project brief" onClick={()=>onNavigate("brief")}><FileCheck2 size={17}/>{project.sentToDeveloper?"Client brief received":"Client brief draft"}</button>
-               <button className="summary-link" onClick={()=>onNavigate("questions")}><Scale size={17}/>{open} open decisions</button>
-               <button className="summary-link" onClick={()=>onNavigate("plan")}><Code2 size={17}/>Technical plan</button>
-               </>:<span className="small muted">{status} · {open} open decisions</span>}
+                <strong className="project-name" title={project.title}>
+                  {project.title || "New project"}
+                </strong>
+                {project.role === "developer" ? (
+                  <>
+                    <button
+                      className="summary-link"
+                      aria-label="Project brief"
+                      onClick={() => onNavigate("brief")}
+                    >
+                      <FileCheck2 size={17} />
+                      {project.sentToDeveloper
+                        ? "Client brief received"
+                        : "Client brief draft"}
+                    </button>
+                    <button
+                      className="summary-link"
+                      onClick={() => onNavigate("questions")}
+                    >
+                      <Scale size={17} />
+                      {open} open decisions
+                    </button>
+                    <button
+                      className="summary-link"
+                      onClick={() => onNavigate("plan")}
+                    >
+                      <Code2 size={17} />
+                      Technical plan
+                    </button>
+                  </>
+                ) : (
+                  <span className="small muted">
+                    {status} · {open} open decisions
+                  </span>
+                )}
               </div>
             ) : null}
-            {!showProjectNavigation && <div className="panel sidebar-card sidebar-utility">
-              <button className="navitem" onClick={() => onNavigate("welcome")}>
-                <span className="navicon">
-                  <House size={18} />
-                </span>{" "}
-                Change workspace
-              </button>
-              <details className="sidebar-more">
-                <summary className="navitem">
-                  <span className="navicon">
-                    <Settings2 size={18} />
-                  </span>{" "}
-                  More tools <ChevronDown size={14} />
-                </summary>
-                {showProjectNavigation && (
-                  <button
-                    className={`navitem ${route === "history" ? "active" : ""}`}
-                    onClick={() => onNavigate("history")}
-                  >
-                    <span className="navicon">
-                      <Clock3 size={18} />
-                    </span>{" "}
-                    Revision history
-                  </button>
-                )}
+            {!hasActiveProject && project.role === "developer" && !intake && (
+              <div className="panel sidebar-card project-mini">
+                <strong>Project summary</strong>
+                <span className="small muted">No client brief selected</span>
                 <button
-                  className={`navitem ${route === "architecture" ? "active" : ""}`}
-                  onClick={() => onNavigate("architecture")}
+                  className="summary-link"
+                  onClick={() => onNavigate("projects")}
+                >
+                  <Inbox size={17} />
+                  Browse incoming projects
+                </button>
+              </div>
+            )}
+            {sidebarPanel}
+            {!showProjectNavigation && (
+              <div className="panel sidebar-card sidebar-utility">
+                <button
+                  className="navitem"
+                  onClick={() => onNavigate("welcome")}
                 >
                   <span className="navicon">
-                    <Settings2 size={18} />
+                    <House size={18} />
                   </span>{" "}
-                  Product plan
+                  Change workspace
                 </button>
-              </details>
-            </div>}
+                <details className="sidebar-more">
+                  <summary className="navitem">
+                    <span className="navicon">
+                      <Settings2 size={18} />
+                    </span>{" "}
+                    More tools <ChevronDown size={14} />
+                  </summary>
+                  {showProjectNavigation && (
+                    <button
+                      className={`navitem ${route === "history" ? "active" : ""}`}
+                      onClick={() => onNavigate("history")}
+                    >
+                      <span className="navicon">
+                        <Clock3 size={18} />
+                      </span>{" "}
+                      Revision history
+                    </button>
+                  )}
+                  <button
+                    className={`navitem ${route === "architecture" ? "active" : ""}`}
+                    onClick={() => onNavigate("architecture")}
+                  >
+                    <span className="navicon">
+                      <Settings2 size={18} />
+                    </span>{" "}
+                    Studio guide
+                  </button>
+                </details>
+              </div>
+            )}
           </nav>
           <main
-            className={`main ${["studio", "technical", "agreement"].includes(route) ? "studio-main" : ""}`}
+            className={`main ${["studio", "technical"].includes(route) ? "studio-main" : ""}`}
           >
             {children}
           </main>

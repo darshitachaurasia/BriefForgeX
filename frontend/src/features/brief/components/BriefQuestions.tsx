@@ -1,6 +1,9 @@
+import { PagedList } from "./PagedList";
+import { suggestedTopics } from "../utils/clarifications";
 import type { BriefScreenProps } from "../hooks/use-brief-project";
 import { ArrowRight, MessageCircle, CheckCircle2 } from "lucide-react";
 import {
+  Panel,
   Button,
   Field,
   PageHeading,
@@ -11,11 +14,13 @@ import { useState } from "react";
 export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
   const { project } = controller;
   const [technicalQuestion, setTechnicalQuestion] = useState("");
-  function askQuestion() {
-    const question = technicalQuestion.trim();
-    if (project.role !== "developer" || !question) return;
+  const developer = project.role === "developer";
+  const topics = suggestedTopics(project);
+  function askQuestion(name: string, topic?: string) {
+    const question = name.trim();
+    if ((!topic && project.role !== "developer") || !question) return;
     controller.commitProject(
-      "Technical question raised",
+      topic ? "Clarification added" : "Technical question raised",
       question,
       (current) => ({
         ...current,
@@ -24,15 +29,15 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
           {
             id: newId(),
             name: question,
-            source: "Developer question",
+            source: topic ? "Not specified in request" : "Developer question",
             answer: "",
             example: "",
-            why: "Technical clarification",
+            why: topic ?? "Technical clarification",
           },
         ],
       }),
     );
-    setTechnicalQuestion("");
+    if (!topic) setTechnicalQuestion("");
   }
   const [answers, setAnswers] = useState(
     () =>
@@ -78,8 +83,12 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
     <>
       <PageHeading
         label="Clarifications"
-        title="Resolve the missing details"
-        description="Answer each question in plain language. Saved responses become part of the shared brief."
+        title={developer ? "Questions for the client" : "Client questions"}
+        description={
+          developer
+            ? "Ask technical questions and review the client’s responses here."
+            : "Save each answer to update the shared brief."
+        }
         actions={
           <>
             <Button
@@ -95,30 +104,27 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
           </>
         }
       />
-      {project.role === "developer" && (
-        <section
-          className="panel panel-body stack"
-          style={{ marginBottom: 16 }}
-        >
-          <Field label="Raise a technical question">
-            <textarea
-              value={technicalQuestion}
-              onChange={(e) => setTechnicalQuestion(e.target.value)}
-              maxLength={1000}
-              rows={2}
-            />
-          </Field>
-          <Button
-            primary
-            disabled={!technicalQuestion.trim()}
-            onClick={askQuestion}
-          >
-            Ask client
-          </Button>
-        </section>
-      )}
       <div className="overview-grid">
         <div className="stack">
+          {developer && (
+            <Panel icon={MessageCircle} title="Ask the client">
+              <Field label="Raise a technical question">
+                <textarea
+                  value={technicalQuestion}
+                  onChange={(e) => setTechnicalQuestion(e.target.value)}
+                  maxLength={1000}
+                  rows={2}
+                />
+              </Field>
+              <Button
+                primary
+                disabled={!technicalQuestion.trim()}
+                onClick={() => askQuestion(technicalQuestion)}
+              >
+                Ask client
+              </Button>
+            </Panel>
+          )}
           {project.questions.length === 0 && (
             <div className="panel empty-projects">
               <span className="empty-icon">
@@ -126,70 +132,89 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
               </span>
               <h2>No open questions</h2>
               <p className="muted">
-                Review the design and confirm the scope when you're ready.
+                {developer
+                  ? "Review the client design or raise a technical question above."
+                  : "Review the design and confirm the scope when you're ready."}
               </p>
               <Button primary onClick={() => navigate("studio")}>
                 View design <ArrowRight size={17} />
               </Button>
             </div>
           )}
-          {project.questions.map((question, index) => (
-            <article className="q-card stack" key={question.id}>
-              <div className="row between">
-                <span className="eyebrow muted">Question {index + 1}</span>
-                <Pill kind={question.answer ? "done" : "open"}>
-                  {question.answer ? "Answered" : "Open"}
-                </Pill>
-              </div>
-              <h2>{question.name}</h2>
-              <div className="small muted">
-                Source:{" "}
-                {question.source === "Not specified in request" ||
-                question.source === "Missing from request" ||
-                question.source === "Developer question"
-                  ? question.source
-                  : `“${question.source}”`}
-                {" · "}
-                {question.why}
-              </div>
-              <Field label="Client answer">
-                <textarea
-                  rows={2}
-                  value={answers[question.id] ?? ""}
-                  readOnly={project.role !== "client"}
-                  placeholder={question.example || "Enter your answer"}
-                  onChange={(event) =>
-                    setAnswers((current) => ({
-                      ...current,
-                      [question.id]: event.target.value,
-                    }))
+          <PagedList
+            items={project.questions}
+            size={2}
+            label="Client questions"
+          >
+            {(items) =>
+              items.map((question) => (
+                <Panel
+                  key={question.id}
+                  icon={MessageCircle}
+                  title={question.name}
+                  status={
+                    <Pill kind={question.answer ? "done" : "open"}>
+                      {question.answer ? "Answered" : "Open"}
+                    </Pill>
                   }
-                />
-              </Field>
-              <div className="row between">
-                <span className="small muted">
-                  {question.answer
-                    ? "Saved to the revision"
-                    : "Waiting for a response"}
-                </span>
-                {project.role === "client" ? (
-                  <Button small primary onClick={() => saveAnswer(question.id)}>
-                    Save answer
-                  </Button>
-                ) : (
-                  <Button small onClick={() => controller.setRole("client")}>
-                    Switch to client
-                  </Button>
-                )}
-              </div>
-            </article>
-          ))}
+                >
+                  <div className="small muted">
+                    Source:{" "}
+                    {question.source === "Not specified in request" ||
+                    question.source === "Missing from request" ||
+                    question.source === "Developer question"
+                      ? question.source
+                      : `“${question.source}”`}
+                    {" · "}
+                    {question.why}
+                  </div>
+                  {developer ? (
+                    <div className="scope-entry">
+                      <strong>
+                        {question.answer
+                          ? "Client response"
+                          : "Awaiting client response"}
+                      </strong>
+                      {question.answer && <p>{question.answer}</p>}
+                    </div>
+                  ) : (
+                    <>
+                      <Field label="Client answer">
+                        <textarea
+                          rows={2}
+                          value={answers[question.id] ?? ""}
+                          placeholder={question.example || "Enter your answer"}
+                          onChange={(event) =>
+                            setAnswers((current) => ({
+                              ...current,
+                              [question.id]: event.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                      <div className="row between wrap">
+                        <span className="small muted">
+                          {question.answer
+                            ? "Saved to the revision"
+                            : "Waiting for a response"}
+                        </span>
+                        <Button
+                          small
+                          primary
+                          onClick={() => saveAnswer(question.id)}
+                        >
+                          Save answer
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </Panel>
+              ))
+            }
+          </PagedList>
         </div>
         <aside className="stack">
-          <div className="card stack">
-            <h2 className="icon-heading">
-              <MessageCircle size={19} /> Clarification progress
-            </h2>
+          <Panel title="Clarification progress" icon={CheckCircle2}>
             <div className="row between">
               <strong>
                 {done} of {project.questions.length}
@@ -199,7 +224,23 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
             <div className="progress">
               <i style={{ width: `${percent}%` }} />
             </div>
-          </div>
+          </Panel>
+          {topics.length > 0 && (
+            <Panel title="Other decisions to consider" icon={MessageCircle}>
+              <p className="small muted">Choose a topic to add a question.</p>
+              <div className="row wrap">
+                {topics.map(([topic, , prompt]) => (
+                  <Button
+                    key={topic}
+                    small
+                    onClick={() => askQuestion(prompt, topic)}
+                  >
+                    {topic}
+                  </Button>
+                ))}
+              </div>
+            </Panel>
+          )}
         </aside>
       </div>
     </>

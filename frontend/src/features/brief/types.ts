@@ -16,7 +16,7 @@ export interface Requirement {
   id: string;
   name: string;
   quote: string;
-  kind: "confirmed";
+  kind: "confirmed" | "pending";
 }
 
 export interface Question {
@@ -28,25 +28,38 @@ export interface Question {
   why: string;
 }
 
+export type ElementPosition = { x: number; y: number; layer?: number };
 export interface CanvasBlock {
+  positions?: Partial<
+    Record<"desktop" | "mobile", Record<string, ElementPosition>>
+  >;
   id: string;
   type: BlockType;
   title: string;
   body: string;
   button: string;
   style?: BlockStyle;
+  labels?: Partial<Record<CanvasLabel, string>>;
   elementStyles?: Partial<Record<CanvasElement, BlockStyle>>;
 }
 
-export type CanvasElement = "block" | "title" | "body" | "button";
+export type CanvasLabel =
+  | `feature-${number}`
+  | `card-${number}`
+  | "field-name"
+  | "field-email"
+  | "field-note"
+  | "brand"
+  | `link-${string}`;
+export type CanvasElement = CanvasLabel | "block" | "title" | "body" | "button";
 
 export interface BlockStyle {
   fontFamily: string;
   fontSize: number;
   color: string;
   background: string;
-  paddingSides?: [number,number,number,number];
-  marginSides?: [number,number,number,number];
+  paddingSides?: [number, number, number, number];
+  marginSides?: [number, number, number, number];
   paddingX: number;
   paddingY: number;
   margin: number;
@@ -111,6 +124,7 @@ export interface BriefProject {
   requirements: Requirement[];
   questions: Question[];
   deliverablesCompleted: string[];
+  developerCompleted?: string[];
   blocks: CanvasBlock[];
   approved: boolean;
   selected: string;
