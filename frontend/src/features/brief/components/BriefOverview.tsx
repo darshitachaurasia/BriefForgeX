@@ -1,3 +1,4 @@
+import "./brief-overview.css";
 import { RequirementStatus } from "./RequirementStatus";
 import { AnalysisNotes } from "./AnalysisNotes";
 import {
@@ -43,6 +44,12 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
   const pending = project.requirements.filter(
     (item) => item.kind === "pending",
   ).length;
+  const hasNotes = Boolean(
+    project.analysis &&
+      (project.analysis.ambiguousStatements.length ||
+        project.analysis.missingDecisions.length ||
+        project.analysis.inferredInformation.length),
+  );
   const answered = project.questions.length - open;
   return (
     <>
@@ -93,8 +100,9 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
           </div>
         ))}
       </div>
-      <div className="overview-grid">
-        <div className="stack">
+      <div className="brief-review">
+      <div className={`brief-columns${hasNotes ? "" : " brief-simple"}`}>
+        <div className="brief-main">
           <Panel
             title="Requirements and evidence"
             icon={CheckCircle2}
@@ -111,8 +119,7 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
             )}
             {pending > 0 && (
               <p className="small muted">
-                Compare each proposed requirement with its quote. Edit or remove
-                unsupported interpretations before confirming.
+                Check each quote before confirming. You can edit or remove a requirement.
               </p>
             )}
             {project.requirements.map((requirement) => (
@@ -200,31 +207,43 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
             </>
           )}
         </div>
-        <aside className="stack">
+        <aside className="brief-context">
           <Panel title="Original request" icon={FileText}>
             <blockquote>{project.raw}</blockquote>
           </Panel>
-          {project.analysis &&
-            (project.analysis.ambiguousStatements.length > 0 ||
-              project.analysis.missingDecisions.length > 0 ||
-              project.analysis.inferredInformation.length > 0) && (
+          {hasNotes && (
               <Panel title="Request analysis" icon={CircleHelp}>
                 <AnalysisNotes controller={controller} />
               </Panel>
             )}
-          {project.questions.length > 0 && (
-            <Panel title="Clarification questions" icon={MessageCircle}>
-              {project.questions.map((question) => (
-                <div className="scope-entry" key={question.id}>
+        </aside>
+      </div>
+      {project.questions.length > 0 && (
+        <Panel
+          title="Clarification questions"
+          icon={MessageCircle}
+          status={
+            <Button small onClick={() => navigate("questions")}>
+              View clarifications
+            </Button>
+          }
+        >
+          <ol className="brief-questions">
+            {project.questions.map((question, index) => (
+              <li key={question.id}>
+                <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <div>
                   <strong>{question.name}</strong>
-                  <p>{question.answer || "Awaiting client response"}</p>
+                  <p className="small muted">
+                    {question.answer || "Awaiting client response"}
+                  </p>
                 </div>
-              ))}
-              <Button onClick={() => navigate("questions")}>
-                View clarifications
-              </Button>
-            </Panel>
-          )}
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
+      <div className="brief-footer">
           <Panel title="Scope review" icon={CheckCircle2}>
             <Pill
               kind={
@@ -245,7 +264,7 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
               Review shared scope
             </Button>
           </Panel>
-        </aside>
+      </div>
       </div>
     </>
   );
