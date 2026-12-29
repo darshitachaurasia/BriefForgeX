@@ -188,6 +188,51 @@ export function BriefForgePage() {
           content
         )}
       </BriefShell>
+      {controller.manualCopy && (
+        <dialog
+          className="panel"
+          style={{
+            margin: "auto",
+            width: "min(92vw, 620px)",
+            maxHeight: "90dvh",
+            overflow: "auto",
+            color: "var(--ink)",
+          }}
+          aria-labelledby="copy-brief-title"
+          onClose={controller.closeManualCopy}
+          ref={(dialog) => {
+            if (dialog && !dialog.open) {
+              dialog.showModal();
+              dialog.querySelector("textarea")?.select();
+            }
+          }}
+        >
+          <h2 id="copy-brief-title">Copy complete brief</h2>
+          <p>
+            Automatic copying is unavailable. Copy the selected text or download
+            the file.
+          </p>
+          <textarea
+            readOnly
+            aria-label="Complete brief in Markdown"
+            value={controller.manualCopy}
+            onFocus={(event) => event.currentTarget.select()}
+            style={{ width: "100%", height: "36dvh", marginBlock: 12 }}
+          />
+          <form method="dialog" className="row wrap">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => controller.download("md")}
+            >
+              Download Markdown
+            </button>
+            <button className="btn" type="submit">
+              Close
+            </button>
+          </form>
+        </dialog>
+      )}
       {controller.toast && (
         <div className="show" id="toast" role="status" aria-live="polite">
           {controller.toast}
