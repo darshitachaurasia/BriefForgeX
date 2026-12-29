@@ -248,5 +248,11 @@ export function buildBriefMarkdown(project: BriefProject): string {
       `Terms: ${p.terms}`,
     );
   }
+  if (project.links?.source || project.links?.demo) {
+    lines.push("", "## Project links");
+    if (project.links.source)
+      lines.push("- Source repository: " + project.links.source);
+    if (project.links.demo) lines.push("- Live project: " + project.links.demo);
+  }
   return lines.join("\n");
 }

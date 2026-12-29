@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Download, ClipboardList, FolderOpen } from "lucide-react";
 import {
   Panel,
@@ -8,6 +9,23 @@ import { ScopeDetails } from "./ScopeDetails";
 import type { BriefScreenProps } from "../hooks/use-brief-project";
 export function BriefHandoff({ controller, navigate }: BriefScreenProps) {
   const { project } = controller;
+  const [source, setSource] = useState(project.links?.source ?? "");
+  const [demo, setDemo] = useState(project.links?.demo ?? "");
+  const editable = project.role === "developer";
+  function saveLinks() {
+    if (!editable) return;
+    const links = { source: source.trim(), demo: demo.trim() };
+    for (const value of Object.values(links)) {
+      if (!value) continue;
+      const url = URL.canParse(value) ? new URL(value) : null;
+      if (!url || url.protocol !== "https:" || url.username || url.password) {
+        controller.showToast("Use an HTTPS link without credentials.");
+        return;
+      }
+    }
+    controller.updateProject((current) => ({ ...current, links }));
+    controller.showToast("Project links saved locally");
+  }
   return (
     <>
       <PageHeading
@@ -64,6 +82,44 @@ export function BriefHandoff({ controller, navigate }: BriefScreenProps) {
             <Button onClick={() => window.print()}>Print / Save as PDF</Button>
           </Panel>
           <Panel icon={FolderOpen} title="Project links">
+            {editable ? (
+              <>
+                <label className="field">
+                  Source repository
+                  <input
+                    type="url"
+                    value={source}
+                    placeholder="https://"
+                    onChange={(e) => setSource(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  Live project
+                  <input
+                    type="url"
+                    placeholder="https://"
+                    value={demo}
+                    onChange={(e) => setDemo(e.target.value)}
+                  />
+                </label>
+                <Button onClick={saveLinks}>Save links</Button>
+              </>
+            ) : null}
+            {Object.entries(project.links ?? {}).map(([key, url]) =>
+              url && url.startsWith("https://") ? (
+                <a
+                  key={key}
+                  className="text-action"
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {key === "source" ? "Open repository" : "Open live project"} ↗
+                </a>
+              ) : null,
+            )}
+          </Panel>
+          <Panel icon={FolderOpen} title="Project documents">
             <Button onClick={() => navigate("technical")}>View proposal</Button>
             <Button onClick={() => navigate("studio")}>View design</Button>
             <Button onClick={() => navigate("plan")}>

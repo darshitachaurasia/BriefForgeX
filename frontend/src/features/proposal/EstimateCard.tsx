@@ -7,13 +7,13 @@ import { formatINR } from "./proposal-model";
 export function EstimateCard({
   proposal,
   editable,
-  summary,
+
   blocked,
   update,
 }: {
   proposal: ProjectProposal;
   editable: boolean;
-  summary: string;
+
   blocked: boolean;
   update: (patch: Partial<ProjectProposal>) => void;
 }) {
@@ -28,7 +28,7 @@ export function EstimateCard({
     <section className="panel proposal-card estimate-card">
       <div className="row">
         <h2 className="icon-heading">
-          <Layers3 size={19} /> Scope &amp; estimate
+          <Layers3 size={19} /> Estimate
         </h2>
         {editable && (
           <button
@@ -52,15 +52,6 @@ export function EstimateCard({
       </div>
       {expanded ? (
         <>
-          <textarea
-            id="proposal-scope"
-            aria-label="Project summary"
-            rows={1}
-            value={proposal.scope}
-            placeholder={summary || "Describe the agreed scope"}
-            readOnly={!editable}
-            onChange={(e) => update({ scope: e.target.value })}
-          />
           <div className="estimate-grid">
             {(
               [
@@ -91,9 +82,6 @@ export function EstimateCard({
         </>
       ) : (
         <>
-          <p className="scope-description">
-            {proposal.scope || summary || "Scope not defined yet."}
-          </p>
           <div className="estimate-summary metric-strip">
             <div>
               <span>Project cost</span>

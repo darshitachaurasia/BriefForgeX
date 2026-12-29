@@ -1,0 +1,467 @@
+@font-face {
+  font-family: StudioRoboto;
+  src: url("./fonts/roboto.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root:root {
+  --sans: StudioRoboto, system-ui, sans-serif;
+  --heading-font: var(--sans);
+  --radius: 12px;
+  --page-title: clamp(25px, 2.1vw, 30px);
+  --panel-title: clamp(17px, 1.32vw, 19px);
+  --ui-size: 15px;
+  --panel-gap: 12px;
+  --card-pad: clamp(14px, 1.45vw, 20px);
+  --gutter: 14px;
+  --action-orange: #ab4015;
+  --action-orange-hover: #91340f;
+}
+:root:not([data-theme="dark"]) {
+  --bg: #f4f3ef;
+  --panel: #fff;
+  --border: #e3e1db;
+  --ink: #242422;
+  --accent-text: #ab4015;
+  --muted: #696963;
+  --highlight: #fff0e7;
+  --faint: #f6f5f2;
+}
+body {
+  font: 400 var(--ui-size)/1.46 var(--sans);
+  background: var(--bg);
+}
+#root
+  :is(
+    .btn,
+    .navitem,
+    .project-title-button,
+    .role-toggle button,
+    .summary-link,
+    .field,
+    .edit-section,
+    .path-button,
+    .tab,
+    .role-choice-action,
+    .pill,
+    .question-count
+  ) {
+  font-family: var(--sans);
+  font-weight: 450;
+  letter-spacing: normal;
+}
+#root
+  :is(
+    .heading,
+    .studio-heading,
+    .request-heading,
+    .workspace-page-heading,
+    .design-start
+  )
+  h1 {
+  font: 430 var(--page-title)/1.22 var(--sans);
+  letter-spacing: -0.029em;
+}
+#root
+  :is(
+    .panel-head,
+    .proposal-card,
+    .request-guide,
+    .request-card,
+    .studio-panel,
+    .design-start,
+    .empty-projects,
+    .card,
+    .brief-bottom,
+    .studio-heading
+  )
+  h2,
+#root .proposal-layout summary strong.icon-heading {
+  font: 435 var(--panel-title)/1.28 var(--sans);
+  letter-spacing: -0.018em;
+}
+#root
+  :is(
+    .scope-entry,
+    .brief-review,
+    .project-row,
+    .event,
+    .request-step,
+    .proposal-card,
+    .panel-body,
+    .studio-panel,
+    .project-mini,
+    .card
+  )
+  :is(h3, strong):not(.studio-site *) {
+  font-weight: 475;
+  letter-spacing: -0.01em;
+}
+#root
+  :is(
+    .sidebar-card,
+    .content-panel,
+    .request-card,
+    .request-guide,
+    .studio-center,
+    .studio-panel,
+    .panel.proposal-card,
+    .role-choice,
+    .card,
+    .panel.brief-intro,
+    .brief-bottom
+  ) {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: 0 1px 2px #1e1e160b;
+}
+#root .approved-layout .btn {
+  border-radius: 8px;
+  font-size: 14px;
+  gap: 8px;
+}
+#root .approved-layout .btn.sm {
+  font-size: 13px;
+  padding: 5px 11px;
+  min-height: 32px;
+}
+#root .approved-layout .btn.primary:not(:disabled) {
+  background: var(--action-orange);
+  color: white;
+  border-color: var(--action-orange);
+}
+#root .approved-layout .btn.primary:not(:disabled):hover {
+  background: var(--action-orange-hover);
+}
+#root .approved-layout .new-project-button.primary:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--panel);
+}
+#root .approved-layout .new-project-button.primary:hover {
+  opacity: 0.87;
+}
+#root .approved-layout .panel-head {
+  padding: 14px var(--card-pad);
+  background: none;
+  border-bottom: 1px solid var(--border);
+  gap: 9px;
+  flex-wrap: wrap;
+}
+#root .approved-layout .panel-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#root .approved-layout .panel-head h2 svg {
+  color: var(--muted);
+  stroke-width: 1.7;
+}
+#root .approved-layout .panel-body {
+  padding-inline: var(--card-pad);
+}
+#root
+  .approved-layout
+  :is(.small, .crumb, .heading p, .request-heading p, .terms-summary) {
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+#root
+  .approved-layout
+  :is(
+    input:not([type="checkbox"], [type="range"], [type="color"]),
+    textarea,
+    select
+  ):not(.studio-site *) {
+  font: 400 14px/1.45 var(--sans);
+  border-radius: 7px;
+}
+#root .approved-layout .field {
+  font-size: 14px;
+}
+#root .approved-layout input[type="checkbox"] {
+  accent-color: var(--action-orange);
+}
+#root .approved-layout .heading {
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+#root .approved-layout .crumb {
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+#root .approved-layout .crumb :is(a, span:not(:last-child)) {
+  display: none;
+}
+#root .approved-layout .heading p {
+  margin-top: 4px;
+}
+#root .approved-topbar .brand {
+  font: 550 23px/1 var(--sans);
+  letter-spacing: -0.035em;
+}
+#root .approved-topbar .mark {
+  font: 570 15px var(--sans);
+  letter-spacing: -0.02em;
+  border-radius: 9px;
+}
+#root .approved-topbar .role-toggle {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  gap: 0;
+}
+#root .approved-topbar .role-toggle button {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+}
+#root .approved-topbar .role-toggle button.active {
+  color: var(--accent-text);
+  border-bottom-color: currentColor;
+}
+#root .approved-sidebar .sidebar-card {
+  padding: 9px;
+  flex-shrink: 0;
+}
+#root .approved-sidebar .navitem {
+  border: 0;
+  background: transparent;
+  border-radius: 7px;
+  font-size: 14.5px;
+  font-weight: 410;
+  gap: 11px;
+  padding: 9px 10px;
+  line-height: 1.45;
+}
+#root .approved-sidebar .navitem.active {
+  background: var(--highlight);
+  color: var(--accent-text);
+  font-weight: 490;
+}
+#root .approved-sidebar .navitem:hover:not(.active) {
+  background: var(--faint);
+}
+#root .approved-sidebar .question-count {
+  background: var(--highlight);
+  color: var(--accent-text);
+  font-size: 12px;
+  width: 21px;
+  height: 21px;
+}
+#root .approved-sidebar .project-mini {
+  padding: 16px;
+  gap: 8px;
+}
+#root .approved-sidebar .summary-link {
+  font-size: 14px;
+}
+#root .approved-sidebar .sidebar-pages {
+  min-height: 235px;
+}
+.studio-nav-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 5px 12px 8px;
+}
+.review-meter {
+  display: flex;
+  gap: 5px;
+  margin: 5px 0;
+}
+.review-meter span {
+  flex: 1;
+  background: var(--border);
+  height: 4px;
+  border-radius: 5px;
+}
+.review-meter .complete {
+  background: var(--action-orange);
+}
+#root .role-welcome .welcome-title h1 {
+  font: 430 clamp(29px, 3vw, 37px)/1.2 var(--sans);
+  letter-spacing: -0.03em;
+}
+#root .role-choice h2 {
+  font: 440 24px/1.26 var(--sans);
+  letter-spacing: -0.02em;
+}
+#root .role-choice .role-choice-icon {
+  background: var(--highlight);
+  color: var(--accent-text);
+  border-radius: 12px;
+}
+#root .role-choice .role-choice-action {
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 8px;
+}
+#root .role-choice .primary-choice {
+  background: var(--action-orange);
+  color: white;
+}
+#root .role-task-list li {
+  font-weight: 400;
+}
+#root .proposal-layout .estimate-grid,
+#root .proposal-layout .estimate-summary {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+#root .proposal-layout .estimate-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+}
+#root .proposal-layout .estimate-summary > div:first-child strong {
+  font-size: 24px;
+  font-weight: 425;
+}
+#root .proposal-layout .estimate-card > .row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#root .proposal-layout .estimate-card .edit-section {
+  position: static;
+}
+#root .proposal-layout .proposal-card {
+  padding: var(--card-pad);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#root .proposal-layout .proposal-sections {
+  gap: 14px;
+}
+#root .proposal-layout .studio-right {
+  min-width: 0;
+}
+#root .proposal-layout #proposal-scope {
+  height: auto;
+  min-height: 108px;
+}
+#root .studio-grid .canvas-viewport {
+  background-image: radial-gradient(var(--border) 0.85px, transparent 1px);
+  background-size: 13px 13px;
+}
+#root :is(.studio-grid, .proposal-layout) .studio-heading {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#root .approved-layout .timeline .eventdot {
+  color: var(--accent-text);
+}
+#root .approved-layout .project-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#root .approved-layout .project-date {
+  display: none;
+}
+#root .approved-layout .project-avatar,
+#root .approved-layout .step-icon {
+  background: var(--highlight);
+  color: var(--accent-text);
+}
+@media screen and (min-width: 851px) {
+  :root:root {
+    --shell-width: min(94%, 1440px);
+    --header-offset: 0px;
+    --header-height: 66px;
+    --rail: clamp(204px, 17vw, 235px);
+    --gutter: clamp(13px, 1.15vw, 16px);
+  }
+  #root .approved-topbar {
+    top: 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    padding-inline: max(3%, (100% - 1440px)/2);
+    box-shadow: none;
+  }
+  #root .approved-topbar .role-toggle button {
+    height: calc(var(--header-height) - 1px);
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+  #root .approved-layout {
+    column-gap: clamp(16px, 1.75vw, 25px);
+  }
+  #root .approved-layout .approved-sidebar {
+    gap: 12px;
+    overflow-y: auto;
+  }
+  #root .approved-layout .approved-sidebar .sidebar-pages {
+    flex-shrink: 0;
+  }
+  #root .approved-layout .main:not(.studio-main),
+  #root .approved-layout:not(.layout-with-heading) .approved-sidebar {
+    padding-top: var(--gutter);
+  }
+  #root .approved-layout .overview-grid:not(.scope-layout, .req-layout) {
+    grid-template-columns: minmax(0, 1.72fr) minmax(270px, 1fr);
+  }
+  #root .approved-layout[data-screen="technical"] .proposal-layout {
+    grid-template-columns: minmax(0, 1.7fr) minmax(295px, 1fr);
+  }
+  #root .approved-layout .proposal-layout .studio-right {
+    overflow: visible;
+    max-height: none;
+    position: static;
+  }
+}
+@media (max-width: 1110px) {
+  #root .approved-layout .heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  #root .approved-topbar .role-toggle button {
+    padding-inline: 7px;
+  }
+  #root .approved-layout[data-screen="technical"] .proposal-layout,
+  #root .approved-layout .overview-grid:not(.scope-layout, .req-layout) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #root .approved-layout .heading > .row {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 600px) {
+  #root .approved-topbar .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  #root .approved-topbar .role-toggle button {
+    font-size: 12px;
+    padding: 7px 5px;
+  }
+  #root .approved-layout .heading .btn {
+    min-width: 0;
+    font-size: 13px;
+  }
+  #root .approved-layout .panel-head,
+  #root .approved-layout .panel-body {
+    padding-inline: 14px;
+  }
+  #root .approved-layout .project-row {
+    display: flex;
+  }
+  #root .approved-layout .panel-head .btn {
+    white-space: normal;
+  }
+}

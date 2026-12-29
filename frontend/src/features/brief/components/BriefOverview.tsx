@@ -5,7 +5,8 @@ import {
   CheckCircle2,
   CircleHelp,
   ClipboardCheck,
-  FileText,
+  Quote,
+  ArrowUpRight,
   PanelsTopLeft,
   Copy,
   MessageCircle,
@@ -46,15 +47,37 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
   ).length;
   const hasNotes = Boolean(
     project.analysis &&
-      (project.analysis.ambiguousStatements.length ||
-        project.analysis.missingDecisions.length ||
-        project.analysis.inferredInformation.length),
+    (project.analysis.ambiguousStatements.length ||
+      project.analysis.missingDecisions.length ||
+      project.analysis.inferredInformation.length),
   );
-  const answered = project.questions.length - open;
+  const [editing, setEditing] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
+  const [answerId, setAnswerId] = useState("");
+  const [answer, setAnswer] = useState("");
+  const selectedQuestion = project.questions.find((q) => q.id === answerId);
+  function saveAnswer() {
+    if (!selectedQuestion || project.role !== "client" || !answer.trim())
+      return;
+    if (answer.trim() !== selectedQuestion.answer) {
+      controller.commitProject(
+        "Client clarification answered",
+        selectedQuestion.name,
+        (current) => ({
+          ...current,
+          questions: current.questions.map((q) =>
+            q.id === answerId ? { ...q, answer: answer.trim() } : q,
+          ),
+        }),
+      );
+      controller.showToast("Answer saved to local brief");
+    }
+    setAnswerId("");
+  }
   return (
     <>
       <PageHeading
-        label="Brief overview"
+        label="Project brief"
         title={project.title}
         description="Check the evidence and resolve open decisions."
         actions={
@@ -83,188 +106,229 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
           </>
         }
       />
-      <div className="brief-metrics">
-        {(
-          [
-            [CheckCircle2, "Confirmed", project.requirements.length - pending],
-            [CircleHelp, "Open questions", open],
-            [ClipboardCheck, "Answered", answered],
-          ] as const
-        ).map(([Icon, label, value]) => (
-          <div key={label} className="card brief-metric">
-            <span className="icon-heading">
-              <Icon size={18} />
-              {label}
-            </span>
-            <strong>{value}</strong>
-          </div>
-        ))}
-      </div>
+
       <div className="brief-review">
-      <div className={`brief-columns${hasNotes ? "" : " brief-simple"}`}>
-        <div className="brief-main">
+        <section className="panel brief-intro">
+          <div>
+            <h2>
+              <Quote size={17} />
+              Original request
+            </h2>
+            <p>{project.raw}</p>
+          </div>
+          {project.analysis && (
+            <div>
+              <h2>
+                <PencilLine size={17} /> Brief summary{" "}
+                <button
+                  className="text-action"
+                  onClick={() => {
+                    setTitleDraft(project.title);
+                    setSummaryDraft(project.analysis?.summary ?? "");
+                    setEditing(!editing);
+                  }}
+                >
+                  {editing ? "Cancel" : "Edit"}
+                </button>
+              </h2>
+              {editing ? (
+                <>
+                  {" "}
+                  <div className="draft-fields">
+                    <Field label="Project title">
+                      <input
+                        maxLength={120}
+                        value={titleDraft}
+                        onChange={(event) => setTitleDraft(event.target.value)}
+                      />
+                    </Field>
+                    <Field label="Summary">
+                      <textarea
+                        rows={2}
+                        maxLength={3000}
+                        value={summaryDraft}
+                        onChange={(event) =>
+                          setSummaryDraft(event.target.value)
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <div className="row between wrap draft-save">
+                    <Button
+                      primary
+                      onClick={() => {
+                        if (!titleDraft.trim() || !summaryDraft.trim()) {
+                          controller.showToast("Enter a title and summary.");
+                          return;
+                        }
+                        if (
+                          titleDraft.trim() === project.title &&
+                          summaryDraft === project.analysis?.summary
+                        ) {
+                          controller.showToast("There are no draft changes.");
+                          return;
+                        }
+                        controller.commitProject(
+                          "Brief edited",
+                          "Project title or summary updated",
+                          (current) => ({
+                            ...current,
+                            title: titleDraft.trim(),
+                            analysis: current.analysis
+                              ? {
+                                  ...current.analysis,
+                                  projectTitle: titleDraft.trim(),
+                                  summary: summaryDraft,
+                                }
+                              : undefined,
+                          }),
+                        );
+                        setEditing(false);
+                        controller.showToast("Brief edits saved");
+                      }}
+                    >
+                      Save brief edits
+                    </Button>
+                    <p className="small muted">
+                      Original request and quotes are preserved.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <p>{project.analysis.summary}</p>
+              )}
+            </div>
+          )}
+        </section>
+        <div className="brief-pair">
           <Panel
-            title="Requirements and evidence"
+            title="Requirements & evidence"
             icon={CheckCircle2}
             status={
-              <Button small onClick={() => navigate("requirements")}>
-                Edit requirements
-              </Button>
+              <button
+                className="text-action"
+                onClick={() => navigate("requirements")}
+              >
+                <PencilLine size={14} /> Edit
+              </button>
             }
           >
             {!project.requirements.length && (
               <p className="small muted">
-                No source-backed requirements have been generated yet.
+                No requirements extracted. Add one from the original request in
+                Edit.
               </p>
             )}
-            {pending > 0 && (
-              <p className="small muted">
-                Check each quote before confirming. You can edit or remove a requirement.
-              </p>
-            )}
-            {project.requirements.map((requirement) => (
-              <div className="scope-entry" key={requirement.id}>
-                <div className="row between wrap">
-                  <h3>{requirement.name}</h3>
-                  <RequirementStatus
-                    controller={controller}
-                    item={requirement}
-                  />
+            {project.requirements.map((r) => (
+              <div className="brief-req" key={r.id}>
+                <div>
+                  <h3>{r.name}</h3>
+                  <p className="small muted">“{r.quote}”</p>
                 </div>
-                <blockquote>“{requirement.quote}”</blockquote>
+                <RequirementStatus item={r} controller={controller} />
               </div>
             ))}
           </Panel>
           {project.analysis && (
-            <>
-              <Panel
-                title={project.manual ? "Manual draft" : "Generated draft"}
-                icon={PencilLine}
-              >
-                <div className="draft-fields">
-                  <Field label="Project title">
-                    <input
-                      maxLength={120}
-                      value={titleDraft}
-                      onChange={(event) => setTitleDraft(event.target.value)}
-                    />
-                  </Field>
-                  <Field label="Summary">
-                    <textarea
-                      rows={2}
-                      maxLength={3000}
-                      value={summaryDraft}
-                      onChange={(event) => setSummaryDraft(event.target.value)}
-                    />
-                  </Field>
-                </div>
-                <div className="row between wrap draft-save">
-                  <Button
-                    primary
-                    onClick={() => {
-                      if (!titleDraft.trim() || !summaryDraft.trim()) {
-                        controller.showToast("Enter a title and summary.");
-                        return;
-                      }
-                      if (
-                        titleDraft.trim() === project.title &&
-                        summaryDraft === project.analysis?.summary
-                      ) {
-                        controller.showToast("There are no draft changes.");
-                        return;
-                      }
-                      controller.commitProject(
-                        "Brief edited",
-                        "Project title or summary updated",
-                        (current) => ({
-                          ...current,
-                          title: titleDraft.trim(),
-                          analysis: current.analysis
-                            ? {
-                                ...current.analysis,
-                                projectTitle: titleDraft.trim(),
-                                summary: summaryDraft,
-                              }
-                            : undefined,
-                        }),
-                      );
-                      controller.showToast("Brief edits saved");
-                    }}
-                  >
-                    Save brief edits
-                  </Button>
-                  <p className="small muted">
-                    Original request and quotes are preserved.
-                  </p>
-                </div>
-              </Panel>
-              <Panel
-                title={<span id="scope-deliverables">Deliverables</span>}
-                icon={ClipboardCheck}
-              >
-                <Deliverables controller={controller} />
-              </Panel>
-            </>
+            <Panel
+              title={<span id="scope-deliverables">Deliverables</span>}
+              icon={ClipboardCheck}
+            >
+              <Deliverables controller={controller} compact />
+            </Panel>
           )}
         </div>
-        <aside className="brief-context">
-          <Panel title="Original request" icon={FileText}>
-            <blockquote>{project.raw}</blockquote>
-          </Panel>
-          {hasNotes && (
-              <Panel title="Request analysis" icon={CircleHelp}>
-                <AnalysisNotes controller={controller} />
-              </Panel>
-            )}
-        </aside>
-      </div>
-      {project.questions.length > 0 && (
         <Panel
           title="Clarification questions"
           icon={MessageCircle}
           status={
-            <Button small onClick={() => navigate("questions")}>
-              View clarifications
-            </Button>
+            hasNotes ? (
+              <button
+                className="text-action"
+                aria-expanded={analysisOpen}
+                onClick={() => setAnalysisOpen(!analysisOpen)}
+              >
+                {analysisOpen ? "Hide analysis" : "View full analysis"}
+                <ArrowUpRight size={16} />
+              </button>
+            ) : undefined
           }
         >
+          {analysisOpen && (
+            <div className="brief-context analysis-drawer">
+              <AnalysisNotes controller={controller} />
+            </div>
+          )}
+          {!project.questions.length && (
+            <p className="small muted">
+              No open questions. Review the request for decisions you want to
+              add.
+            </p>
+          )}
           <ol className="brief-questions">
-            {project.questions.map((question, index) => (
-              <li key={question.id}>
-                <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            {project.questions.map((q, i) => (
+              <li key={q.id}>
+                <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
                 <div>
-                  <strong>{question.name}</strong>
+                  <strong>{q.name}</strong>
                   <p className="small muted">
-                    {question.answer || "Awaiting client response"}
+                    {q.answer || q.why || "Awaiting client response"}
                   </p>
+                  {answerId === q.id && (
+                    <div className="stack quick-answer">
+                      <Field label="Your answer">
+                        <textarea
+                          autoFocus
+                          rows={2}
+                          value={answer}
+                          onChange={(e) => setAnswer(e.target.value)}
+                        />
+                      </Field>
+                      <div className="row wrap">
+                        <Button
+                          primary
+                          small
+                          disabled={!answer.trim()}
+                          onClick={saveAnswer}
+                        >
+                          Save answer
+                        </Button>
+                        <Button small onClick={() => setAnswerId("")}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
+                {project.role === "client" && answerId !== q.id && (
+                  <Button
+                    small
+                    onClick={() => {
+                      setAnswerId(q.id);
+                      setAnswer(q.answer);
+                    }}
+                  >
+                    {q.answer ? "Edit" : "Answer"}
+                  </Button>
+                )}
               </li>
             ))}
           </ol>
         </Panel>
-      )}
-      <div className="brief-footer">
-          <Panel title="Scope review" icon={CheckCircle2}>
-            <Pill
-              kind={
-                project.approved ? "done" : open || pending ? "open" : "done"
-              }
-            >
-              {project.approved
-                ? "Approved"
-                : !project.analysis
-                  ? "Awaiting analysis"
-                  : pending
-                    ? "Requirements need confirmation"
-                    : open
-                      ? "Needs clarification"
-                      : "Ready for review"}
-            </Pill>
-            <Button onClick={() => navigate("review")}>
-              Review shared scope
-            </Button>
-          </Panel>
-      </div>
+        <section className="panel brief-bottom">
+          <h2>
+            <CheckCircle2 size={18} />
+            Scope review
+          </h2>
+          <span className="small muted">
+            {pending} to confirm · {open} open questions ·{" "}
+            {project.questions.length - open} answered
+          </span>
+          <Pill kind={project.approved ? "done" : "open"}>
+            {project.approved ? "Approved" : "In review"}
+          </Pill>
+          <Button onClick={() => navigate("review")}>Review scope</Button>
+        </section>
       </div>
     </>
   );

@@ -1,3 +1,5 @@
+import { AnalysisNotes } from "./AnalysisNotes";
+import { Quote, ScanText } from "lucide-react";
 import { PagedList } from "./PagedList";
 import { suggestedTopics } from "../utils/clarifications";
 import type { BriefScreenProps } from "../hooks/use-brief-project";
@@ -143,7 +145,7 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
           )}
           <PagedList
             items={project.questions}
-            size={2}
+            size={3}
             label="Client questions"
           >
             {(items) =>
@@ -214,6 +216,9 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
           </PagedList>
         </div>
         <aside className="stack">
+          <Panel title="Original request" icon={Quote}>
+            <p>{project.raw}</p>
+          </Panel>
           <Panel title="Clarification progress" icon={CheckCircle2}>
             <div className="row between">
               <strong>
@@ -225,6 +230,15 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
               <i style={{ width: `${percent}%` }} />
             </div>
           </Panel>
+          {project.analysis &&
+            project.analysis.ambiguousStatements.length +
+              project.analysis.missingDecisions.length +
+              project.analysis.inferredInformation.length >
+              0 && (
+              <Panel title="Request analysis" icon={ScanText} collapsible>
+                <AnalysisNotes controller={controller} />
+              </Panel>
+            )}
           {topics.length > 0 && (
             <Panel title="Other decisions to consider" icon={MessageCircle}>
               <p className="small muted">Choose a topic to add a question.</p>

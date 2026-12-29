@@ -50,6 +50,7 @@ export function ProposalWorkspace({
   const page = activePage(pages, project.activePageId);
   const open = project.questions.filter((q) => !q.answer.trim()).length;
   const developer = project.role === "developer";
+  const [editScope, setEditScope] = useState(false);
   const [editPlan, setEditPlan] = useState(false);
 
   const [feedback, setFeedback] = useState("");
@@ -145,22 +146,35 @@ export function ProposalWorkspace({
           </div>
         </div>
         <div className="proposal-sections">
-          <EstimateCard
-            key={"estimate-" + project.localId}
-            proposal={proposal}
-            summary={project.analysis?.summary ?? ""}
-            editable={editable}
-            update={update}
-            blocked={
-              active && developer && (!project.sentToDeveloper || open > 0)
-            }
-          />
-          <TechnologyStack
-            key={project.localId}
-            editable={editable}
-            proposal={proposal}
-            onChange={(stack) => update({ stack })}
-          />
+          <section className="panel proposal-card">
+            <div className="row between wrap">
+              <h2>Proposed scope</h2>
+              {editable && (
+                <Button small onClick={() => setEditScope(!editScope)}>
+                  {editScope ? "Done" : "Edit scope"}
+                </Button>
+              )}
+            </div>
+            {editable && editScope ? (
+              <textarea
+                id="proposal-scope"
+                aria-label="Project summary"
+                rows={4}
+                value={proposal.scope}
+                placeholder={
+                  project.analysis?.summary || "Describe the agreed scope"
+                }
+                onChange={(e) => update({ scope: e.target.value })}
+              />
+            ) : (
+              <p>
+                {proposal.scope ||
+                  project.analysis?.summary ||
+                  project.raw ||
+                  "Select a client brief to begin."}
+              </p>
+            )}
+          </section>
           <section className="panel proposal-card">
             <div className="row between">
               <h2 className="icon-heading">
@@ -260,6 +274,12 @@ export function ProposalWorkspace({
               ))
             )}
           </section>
+          <TechnologyStack
+            key={project.localId}
+            editable={editable}
+            proposal={proposal}
+            onChange={(stack) => update({ stack })}
+          />
           <section className="panel proposal-card agreement-card">
             <details>
               <summary>
@@ -349,6 +369,17 @@ export function ProposalWorkspace({
         </div>
       </div>
       <aside className="studio-right">
+        {" "}
+        <EstimateCard
+          key={"estimate-" + project.localId}
+          proposal={proposal}
+
+          editable={editable}
+          update={update}
+          blocked={
+            active && developer && (!project.sentToDeveloper || open > 0)
+          }
+        />
         <section className="panel studio-panel">
           <h2 className="icon-heading">
             <UserRound size={19} /> Client details

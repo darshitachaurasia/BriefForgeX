@@ -140,12 +140,25 @@ export function BriefIntake({ controller, navigate }: BriefScreenProps) {
             <h2>What happens next?</h2>
             <div className="request-step">
               <span className="step-icon">
+                <PanelsTopLeft size={20} />
+              </span>
+              <div>
+                <strong>Customize the design</strong>
+                <p className="small muted">
+                  Design opens first. Edit the suggested pages and preview the
+                  result.
+                </p>
+              </div>
+            </div>
+            <div className="request-step">
+              <span className="step-icon">
                 <FileText size={20} />
               </span>
               <div>
                 <strong>Get a structured brief</strong>
                 <p className="small muted">
-                  We extract what you've asked for and what needs clarification.
+                  Open Project brief to check quotes, edit requirements and copy
+                  your draft.
                 </p>
               </div>
             </div>
@@ -157,18 +170,6 @@ export function BriefIntake({ controller, navigate }: BriefScreenProps) {
                 <strong>Resolve open questions</strong>
                 <p className="small muted">
                   Confirm the details, including how many pages you need.
-                </p>
-              </div>
-            </div>
-            <div className="request-step">
-              <span className="step-icon">
-                <PanelsTopLeft size={20} />
-              </span>
-              <div>
-                <strong>Customize the design</strong>
-                <p className="small muted">
-                  Edit the suggested pages visually, then approve and send your
-                  brief.
                 </p>
               </div>
             </div>

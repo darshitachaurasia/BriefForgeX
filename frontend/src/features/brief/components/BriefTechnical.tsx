@@ -26,7 +26,7 @@ export function BriefTechnical({ controller, navigate }: BriefScreenProps) {
     <>
       <PageHeading
         label="Technical plan"
-        title="Implementation draft"
+        title="Technical plan"
         description="Document implementation choices and acceptance tests against the current scope."
         actions={
           <Button primary onClick={() => navigate("handoff")}>

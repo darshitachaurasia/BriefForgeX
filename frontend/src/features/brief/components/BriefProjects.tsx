@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { BriefScreenProps } from "../hooks/use-brief-project";
 import { FolderOpen } from "lucide-react";
 import { Button, Pill, PageHeading } from "@/components/common/BriefPrimitives";
@@ -8,7 +9,11 @@ import {
 export function BriefProjects({ controller, navigate }: BriefScreenProps) {
   const { project, projects } = controller;
   const client = project.role === "client";
+  const [search, setSearch] = useState("");
   const visible = client ? projects : projects.filter(wasSubmitted);
+  const matches = visible.filter((item) =>
+    item.title.toLowerCase().includes(search.trim().toLowerCase()),
+  );
   return (
     <>
       <PageHeading
@@ -48,58 +53,90 @@ export function BriefProjects({ controller, navigate }: BriefScreenProps) {
           </p>
         </div>
       ) : (
-        <section className="panel">
-          {visible.map((item) => {
-            const open = item.questions.filter((q) => !q.answer.trim()).length;
-            return (
-              <div className="project-row" key={item.localId}>
-                <div className="row">
-                  <div className="project-avatar">
-                    {item.title.charAt(0).toUpperCase()}
+        <div className="overview-grid">
+          <section className="panel">
+            <div className="panel-body">
+              <input
+                type="search"
+                aria-label="Search projects"
+                placeholder="Search projects"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            {!matches.length && (
+              <p className="panel-body muted">No matching projects</p>
+            )}
+            {matches.map((item) => {
+              const open = item.questions.filter(
+                (q) => !q.answer.trim(),
+              ).length;
+              return (
+                <div className="project-row" key={item.localId}>
+                  <div className="row">
+                    <div className="project-avatar">
+                      {item.title.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3>{item.title}</h3>
+                      <div className="small muted">
+                        Revision {item.revision} ·{" "}
+                        {item.approved
+                          ? "Approved"
+                          : open
+                            ? "Needs clarification"
+                            : "Draft"}
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <h3>{item.title}</h3>
-                    <div className="small muted">
-                      Revision {item.revision} ·{" "}
+                  <div className="project-status">
+                    <Pill kind={item.approved ? "done" : open ? "open" : ""}>
                       {item.approved
                         ? "Approved"
                         : open
-                          ? "Needs clarification"
+                          ? `${open} open questions`
                           : "Draft"}
-                    </div>
+                    </Pill>
                   </div>
+                  <div className="project-date small muted">
+                    {item.questions.length - open}/{item.questions.length}{" "}
+                    answered
+                  </div>
+                  <Button
+                    onClick={() => {
+                      if (item.localId) controller.openProject(item.localId);
+                      navigate(
+                        defaultWorkspaceRoute({
+                          ...item,
+                          role: project.role,
+                          roleChosen: true,
+                        }),
+                      );
+                    }}
+                  >
+                    Open
+                  </Button>
                 </div>
-                <div className="project-status">
-                  <Pill kind={item.approved ? "done" : open ? "open" : ""}>
-                    {item.approved
-                      ? "Approved"
-                      : open
-                        ? `${open} open questions`
-                        : "Draft"}
-                  </Pill>
+              );
+            })}
+          </section>
+          <aside className="panel">
+            <div className="panel-head">
+              <h2>Workspace activity</h2>
+            </div>
+            <div className="panel-body stack">
+              {visible.slice(0, 5).map((item) => (
+                <div key={item.localId} className="scope-entry">
+                  <strong>{item.title}</strong>
+                  <p className="small muted">
+                    {item.history[0]?.label ?? "Draft"} · Revision{" "}
+                    {item.revision}
+                  </p>
                 </div>
-                <div className="project-date small muted">
-                  {item.questions.length - open}/{item.questions.length}{" "}
-                  answered
-                </div>
-                <Button
-                  onClick={() => {
-                    if (item.localId) controller.openProject(item.localId);
-                    navigate(
-                      defaultWorkspaceRoute({
-                        ...item,
-                        role: project.role,
-                        roleChosen: true,
-                      }),
-                    );
-                  }}
-                >
-                  Open
-                </Button>
-              </div>
-            );
-          })}
-        </section>
+              ))}
+            </div>
+          </aside>
+        </div>
       )}
     </>
   );

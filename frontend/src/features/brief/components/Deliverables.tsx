@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { Button, Field } from "@/components/common/BriefPrimitives";
 import type { BriefController } from "../hooks/use-brief-project";
-export function Deliverables({ controller }: { controller: BriefController }) {
+export function Deliverables({
+  controller,
+  compact = false,
+}: {
+  controller: BriefController;
+  compact?: boolean;
+}) {
+  const [adding, setAdding] = useState(false);
   const { project } = controller;
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState<string>();
@@ -31,6 +38,7 @@ export function Deliverables({ controller }: { controller: BriefController }) {
             }
           : current,
     );
+    setAdding(false);
     setDraft("");
     setEditing(undefined);
   }
@@ -101,33 +109,40 @@ export function Deliverables({ controller }: { controller: BriefController }) {
           </Button>
         </div>
       ))}
-      <div className="deliverable-editor">
-        <Field label={editing ? "Deliverable name" : "New deliverable"}>
-          <input
-            maxLength={500}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-        </Field>
-        <Button
-          small
-          disabled={!draft.trim() || (!editing && items.length >= 100)}
-          onClick={saveDeliverable}
-        >
-          {editing ? "Save deliverable" : "Add deliverable"}
-        </Button>
-        {editing && (
+      {compact && !adding && !editing ? (
+        <button className="text-action" onClick={() => setAdding(true)}>
+          + Add deliverable
+        </button>
+      ) : (
+        <div className="deliverable-editor">
+          <Field label={editing ? "Deliverable name" : "New deliverable"}>
+            <input
+              maxLength={500}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+          </Field>
           <Button
             small
-            onClick={() => {
-              setEditing(undefined);
-              setDraft("");
-            }}
+            disabled={!draft.trim() || (!editing && items.length >= 100)}
+            onClick={saveDeliverable}
           >
-            Cancel rename
+            {editing ? "Save deliverable" : "Add deliverable"}
           </Button>
-        )}
-      </div>{" "}
+          {(editing || adding) && (
+            <Button
+              small
+              onClick={() => {
+                setAdding(false);
+                setEditing(undefined);
+                setDraft("");
+              }}
+            >
+              {editing ? "Cancel rename" : "Cancel"}
+            </Button>
+          )}
+        </div>
+      )}
     </>
   );
 }

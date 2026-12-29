@@ -171,6 +171,7 @@ export function useBriefProject() {
               activePageId: project.activePageId,
               pageScopeConfirmed: project.pageScopeConfirmed,
               proposal: project.proposal,
+              links: project.links,
               technicalReview: project.planReviewed,
               technicalPlan: project.technicalPlan,
               technicalDetails: project.technicalDetails,

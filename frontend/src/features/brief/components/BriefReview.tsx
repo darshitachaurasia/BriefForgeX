@@ -1,4 +1,4 @@
-import { ClipboardList, ClipboardCheck } from "lucide-react";
+import { ClipboardList, ClipboardCheck, Download } from "lucide-react";
 import { allPages } from "@/features/editor/studio-model";
 import {
   Panel,
@@ -28,11 +28,14 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
     <>
       <PageHeading
         label="Scope approval"
-        title="Review and approve scope"
+        title="Review & export"
         description="Confirm the requirements, client answers and visual design before creating the agreed brief."
         actions={
           <>
             <Button onClick={() => navigate("studio")}>View design</Button>
+            <Button onClick={controller.copyBriefMarkdown}>
+              Copy complete brief
+            </Button>
             <Button primary onClick={() => navigate("handoff")}>
               View handoff
             </Button>
@@ -124,6 +127,19 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
                 </Button>
               </>
             )}
+          </Panel>
+          <Panel icon={Download} title="Export options">
+            <div className="row wrap">
+              <Button small onClick={() => controller.download("md")}>
+                Markdown
+              </Button>
+              <Button small onClick={() => controller.download("json")}>
+                JSON
+              </Button>
+              <Button small onClick={() => window.print()}>
+                Print / PDF
+              </Button>
+            </div>
           </Panel>
           <Panel icon={ClipboardList} title="Deliverables checklist">
             <Deliverables controller={controller} />

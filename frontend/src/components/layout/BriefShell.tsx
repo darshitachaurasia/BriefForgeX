@@ -23,7 +23,8 @@ import {
   Code2,
   House,
   Clock3,
-  Settings2,
+  BookOpen,
+  Workflow,
   ArrowLeft,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -50,6 +51,7 @@ const devNav = [
   ["studio", Monitor, "Client design"],
   ["questions", MessageCircle, "Questions"],
   ["technical", Layers3, "Project proposal"],
+  ["plan", Workflow, "Technical plan"],
   ["handoff", Flag, "Final handoff"],
 ] as const;
 export interface BriefShellProps {
@@ -126,6 +128,13 @@ export function BriefShell({
             : syncStatus === "idle"
               ? "Guest workspace"
               : "Saving…";
+  const steps = [
+    hasActiveProject,
+    project.requirements.every((r) => r.kind === "confirmed") && open === 0,
+    project.pageScopeConfirmed,
+    project.approved,
+  ];
+  const completed = steps.filter(Boolean).length;
   const status = project.approved
     ? "Approved"
     : open
@@ -229,6 +238,7 @@ export function BriefShell({
         children
       ) : (
         <div
+          data-screen={route}
           className={`layout approved-layout${pageHeader ? " layout-with-heading" : ""}`}
         >
           {pageHeader && (
@@ -283,6 +293,7 @@ export function BriefShell({
             )}
             {nav.length > 0 && (
               <div className="panel sidebar-card side-group">
+                <div className="studio-nav-title">Workspace</div>
                 {nav.map(([screen, Icon, label]) => (
                   <button
                     key={screen}
@@ -316,6 +327,26 @@ export function BriefShell({
                     Developer proposal
                   </button>
                 )}
+              </div>
+            )}
+            {showProjectNavigation && (
+              <div className="panel sidebar-card side-group studio-tools">
+                <button
+                  className={route === "history" ? "navitem active" : "navitem"}
+                  onClick={() => onNavigate("history")}
+                >
+                  <Clock3 size={18} />
+                  Revision history
+                </button>
+                <button
+                  className={
+                    route === "architecture" ? "navitem active" : "navitem"
+                  }
+                  onClick={() => onNavigate("architecture")}
+                >
+                  <BookOpen size={18} />
+                  Studio guide
+                </button>
               </div>
             )}
             {hasActiveProject &&
@@ -403,9 +434,18 @@ export function BriefShell({
               </div>
             ) : showProjectNavigation ? (
               <div className="panel sidebar-card project-mini">
-                <strong className="project-name" title={project.title}>
-                  {project.title || "New project"}
+                <strong className="icon-heading">
+                  <ListChecks size={17} />
+                  Brief progress
                 </strong>
+                <div className="review-meter" aria-hidden="true">
+                  {steps.map((_, i) => (
+                    <span key={i} className={i < completed ? "complete" : ""} />
+                  ))}
+                </div>
+                <span className="small muted">
+                  {completed} of 4 steps complete
+                </span>
                 {project.role === "developer" ? (
                   <>
                     <button
@@ -424,13 +464,6 @@ export function BriefShell({
                     >
                       <Scale size={17} />
                       {open} open decisions
-                    </button>
-                    <button
-                      className="summary-link"
-                      onClick={() => onNavigate("plan")}
-                    >
-                      <Code2 size={17} />
-                      Technical plan
                     </button>
                   </>
                 ) : (
@@ -465,34 +498,12 @@ export function BriefShell({
                   </span>{" "}
                   Change workspace
                 </button>
-                <details className="sidebar-more">
-                  <summary className="navitem">
-                    <span className="navicon">
-                      <Settings2 size={18} />
-                    </span>{" "}
-                    More tools <ChevronDown size={14} />
-                  </summary>
-                  {showProjectNavigation && (
-                    <button
-                      className={`navitem ${route === "history" ? "active" : ""}`}
-                      onClick={() => onNavigate("history")}
-                    >
-                      <span className="navicon">
-                        <Clock3 size={18} />
-                      </span>{" "}
-                      Revision history
-                    </button>
-                  )}
-                  <button
-                    className={`navitem ${route === "architecture" ? "active" : ""}`}
-                    onClick={() => onNavigate("architecture")}
-                  >
-                    <span className="navicon">
-                      <Settings2 size={18} />
-                    </span>{" "}
-                    Studio guide
-                  </button>
-                </details>
+                <button
+                  className="navitem"
+                  onClick={() => onNavigate("architecture")}
+                >
+                  <BookOpen size={18} /> Studio guide
+                </button>
               </div>
             )}
           </nav>

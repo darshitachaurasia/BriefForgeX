@@ -115,6 +115,7 @@ export interface DesignSnapshot {
 }
 
 export interface BriefProject {
+  links?: { source: string; demo: string };
   localId?: string;
   roleChosen?: boolean;
   role: Role;
