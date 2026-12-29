@@ -130,3 +130,47 @@ dialog.tour {
     margin-top: 9px;
   }
 }
+
+.tour-practice-overlay {
+  position: absolute;
+  inset: 0;
+  background: #17181488;
+  overflow: auto;
+}
+.tour.coaching .tour-coach {
+  z-index: 2;
+  box-shadow: 0 10px 34px #15141030;
+}
+.tour.coaching .tour-beam {
+  display: none;
+}
+.tour.coaching #tour-body {
+  min-height: 65px;
+}
+.tour-coach .demo-actions {
+  margin-top: 13px;
+}
+.tour-coach .demo-actions button {
+  font-size: 13px;
+  color: #ab4015;
+  gap: 5px;
+}
+.tour-coach .demo-actions button:disabled {
+  color: #8a8985;
+  cursor: default;
+  opacity: 0.65;
+}
+.tour-coach .demo-actions button:hover {
+  background: #fff4eb;
+}
+@media (max-height: 640px) {
+  .tour.coaching .tour-coach {
+    padding: 12px;
+  }
+  .tour.coaching .tour-track {
+    margin: 7px 0;
+  }
+  .tour.coaching #tour-body {
+    min-height: 0;
+  }
+}

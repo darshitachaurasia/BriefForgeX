@@ -17,6 +17,12 @@
     [
       [
         3,
+        ".screen",
+        "Drag and drop to edit your design",
+        "Use Move to rearrange whole sections."
+      ],
+      [
+        3,
         ".banner",
         "Start with the design",
         "This is your first draft. Switch between Desktop and Mobile above the canvas to see what visitors will see."
@@ -25,7 +31,7 @@
         3,
         "@elements",
         "Add something to the page",
-        "Use Elements to add text, a button or a section. To change the headline, edit the Hero section and choose Apply text."
+        "In the editor, drag a section from Elements onto the canvas, or click to add it. To change the headline, edit the Hero section and choose Apply text."
       ],
       [
         3,

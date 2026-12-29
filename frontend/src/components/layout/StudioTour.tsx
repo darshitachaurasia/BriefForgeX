@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CodeXml, UserRound } from "lucide-react";
+import { mountPractice } from "./drag-practice";
 import css from "./tour-scenes.css?raw";
 import sample from "./tour-scenes.json?raw";
 
@@ -22,7 +23,9 @@ export default function StudioTour({
 }) {
   const [index, setIndex] = useState(0);
   const steps = tours[role === "client" ? 0 : 1];
+  const practice = role === "client" && index === 0;
   const [screen, selector, title, body] = steps[index]!;
+  const demo = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null),
     stage = useRef<HTMLDivElement>(null),
     beam = useRef<HTMLDivElement>(null),
@@ -59,6 +62,11 @@ export default function StudioTour({
           : active) ?? active;
     const box = coach.current!,
       ring = beam.current!;
+    if (practice) {
+      const cleanup = mountPractice(demo.current!, target, box, css);
+      next.current?.focus({ preventScroll: true });
+      return cleanup;
+    }
     function place() {
       const W = host.clientWidth,
         H = host.clientHeight,
@@ -101,11 +109,11 @@ export default function StudioTour({
     place();
     next.current?.focus({ preventScroll: true });
     return () => observer.disconnect();
-  }, [screen, selector]);
+  }, [screen, selector, practice]);
   return (
     <dialog
       ref={dialog}
-      className="tour"
+      className={practice ? "tour coaching" : "tour"}
       aria-labelledby="tour-title"
       aria-describedby="tour-body"
       onCancel={(e) => {
@@ -120,7 +128,12 @@ export default function StudioTour({
     >
       <div inert className="tour-scene" ref={stage} />
       <div ref={beam} className="tour-beam" />
-      <div ref={coach} className="tour-coach" aria-live="polite">
+      {practice && (
+        <div className="tour-practice-overlay">
+          <div ref={demo} />
+        </div>
+      )}
+      <div key={index} ref={coach} className="tour-coach" aria-live="polite">
         <div>
           <span>
             {role === "client" ? (
@@ -135,6 +148,14 @@ export default function StudioTour({
         </div>
         <h2 id="tour-title">{title}</h2>
         <p id="tour-body">{body}</p>
+        {practice && (
+          <div className="demo-actions">
+            <button id="watch">Watch again</button>
+            <button id="undo" disabled>
+              ↶ Undo
+            </button>
+          </div>
+        )}
         <div className="tour-track">
           {steps.map((_, i) => (
             <i key={i} className={i <= index ? "hit" : ""} />
@@ -150,7 +171,7 @@ export default function StudioTour({
             <span />
           )}
           <button ref={next} className="forward" onClick={advance}>
-            {last ? "Finish" : index ? "Next" : "Show me around"}
+            {last ? "Finish" : index || practice ? "Next" : "Show me around"}
             {last ? <Check size={18} /> : <ArrowRight size={18} />}
           </button>
         </div>
