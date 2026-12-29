@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { Button, Pill } from "@/components/common/BriefPrimitives";
 import type { BriefController } from "../hooks/use-brief-project";
 import type { Requirement } from "../types";
@@ -30,7 +31,8 @@ export function RequirementStatus({
         )
       }
     >
-      Confirm requirement
+      <Check size={15} />
+      Confirm
     </Button>
   );
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import {
   FileText,
   MessageCircle,
@@ -34,8 +34,10 @@ import {
   hasProject,
   shouldShowProjectNavigation,
 } from "@/features/brief/workspace";
-import { DesignCanvas } from "@/features/editor/DesignStudio";
-import { allPages } from "@/features/editor/studio-model";
+import "./tour.css";
+import { CircleHelp } from "lucide-react";
+const StudioTour = lazy(() => import("./StudioTour"));
+const viewed = new Set<string>();
 import type { SyncStatus } from "@/store/brief-store";
 
 const clientNav = [
@@ -62,8 +64,6 @@ export interface BriefShellProps {
   onNavigate: (route: string) => void;
   onToggleTheme: () => void;
   onRoleChange: (role: BriefProject["role"]) => void;
-  onPageChange: (id: string) => void;
-  onAddPage: (name: string) => void;
   syncStatus: SyncStatus;
   children: ReactNode;
   pageHeader?: ReactNode;
@@ -77,36 +77,32 @@ export function BriefShell({
   onNavigate,
   onToggleTheme,
   onRoleChange,
-  onPageChange,
-  onAddPage,
   syncStatus,
   children,
   pageHeader,
   sidebarPanel,
 }: BriefShellProps) {
   const [menu, setMenu] = useState(false);
-  const [newPage, setNewPage] = useState(false);
-  const [pageName, setPageName] = useState("");
+  const key = "bfx.tour.v1." + project.role;
+  const [tour, setTour] = useState(false);
+  const ready = route !== "welcome" && route !== "loading";
+  useEffect(() => {
+    if (!ready || viewed.has(key)) return;
+    try {
+      if (localStorage.getItem(key) === "1") return;
+    } catch {}
+    setTour(true);
+  }, [ready, key]);
+  function finish() {
+    viewed.add(key);
+    try {
+      localStorage.setItem(key, "1");
+    } catch {}
+    setTour(false);
+  }
   const welcome = route === "welcome";
   const intake = route === "intake";
   const open = project.questions.filter((q) => !q.answer.trim()).length;
-  const pages = allPages(project);
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const container = list.current;
-    const active = container?.querySelector<HTMLElement>(".page-item.active");
-    if (
-      !container ||
-      !active ||
-      container.scrollHeight <= container.clientHeight
-    )
-      return;
-    const row = active.getBoundingClientRect(),
-      bounds = container.getBoundingClientRect();
-    if (row.bottom > bounds.bottom)
-      container.scrollTop += row.bottom - bounds.bottom;
-    else if (row.top < bounds.top) container.scrollTop += row.top - bounds.top;
-  }, [project.activePageId, route, newPage]);
   const hasActiveProject = hasProject(project);
   const showProjectNavigation = shouldShowProjectNavigation(route, project);
   const nav = intake
@@ -142,6 +138,11 @@ export function BriefShell({
       : "Draft";
   return (
     <>
+      {ready && tour && (
+        <Suspense fallback={null}>
+          <StudioTour key={key} role={project.role} finish={finish} />
+        </Suspense>
+      )}
       <header className="topbar approved-topbar">
         <div className="row topbar-left">
           {!welcome && (
@@ -210,6 +211,14 @@ export function BriefShell({
                   <Code2 size={16} /> <span>Developer Studio</span>
                 </button>
               </div>
+              <button
+                className="take-tour"
+                aria-label="Take tour"
+                onClick={() => setTour(true)}
+              >
+                <CircleHelp size={18} />
+                <span>Take tour</span>
+              </button>
               {showProjectNavigation && (
                 <button
                   className="header-questions"
@@ -349,90 +358,7 @@ export function BriefShell({
                 </button>
               </div>
             )}
-            {hasActiveProject &&
-            project.role === "client" &&
-            route === "studio" ? (
-              <div className="panel sidebar-card sidebar-pages">
-                <div className="row between">
-                  <strong className="icon-heading">
-                    <Layers3 size={18} /> Pages
-                  </strong>
-                  <span className="small muted">
-                    {pages.length}{" "}
-                    {project.pageScopeConfirmed ? "confirmed" : "drafts"}
-                  </span>
-                </div>
-                <div className="sidebar-page-list" ref={list}>
-                  {pages.map((page) => (
-                    <button
-                      key={page.id}
-                      className={`page-item ${page.id === (project.activePageId ?? pages[0]?.id) ? "active" : ""}`}
-                      title={page.name}
-                      onClick={() => onPageChange(page.id)}
-                    >
-                      <span className="page-snapshot" aria-hidden="true" inert>
-                        {page.blocks.length > 0 && (
-                          <DesignCanvas
-                            title={project.title}
-                            blocks={page.blocks.slice(0, 2)}
-                          />
-                        )}
-                      </span>
-                      <strong>{page.name}</strong>
-                    </button>
-                  ))}
-                </div>
-                {newPage ? (
-                  <form
-                    className="sidebar-add-page"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (!pageName.trim()) return;
-                      onAddPage(pageName);
-                      setPageName("");
-                      setNewPage(false);
-                    }}
-                  >
-                    <input
-                      autoFocus
-                      aria-label="New page name"
-                      placeholder="Page name"
-                      value={pageName}
-                      maxLength={80}
-                      onChange={(event) => setPageName(event.target.value)}
-                    />
-                    <div className="row">
-                      <button
-                        className="btn sm primary"
-                        type="submit"
-                        disabled={!pageName.trim()}
-                      >
-                        Add page
-                      </button>
-                      <button
-                        className="btn sm"
-                        type="button"
-                        onClick={() => {
-                          setNewPage(false);
-                          setPageName("");
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <button className="navitem" onClick={() => setNewPage(true)}>
-                    <Plus size={18} /> Add page
-                  </button>
-                )}
-                <p className="small muted">
-                  {project.pageScopeConfirmed
-                    ? "Page scope confirmed"
-                    : "Page count not confirmed"}
-                </p>
-              </div>
-            ) : showProjectNavigation ? (
+            {showProjectNavigation ? (
               <div className="panel sidebar-card project-mini">
                 <strong className="icon-heading">
                   <ListChecks size={17} />
@@ -468,7 +394,9 @@ export function BriefShell({
                   </>
                 ) : (
                   <span className="small muted">
-                    {status} · {open} open decisions
+                    {open
+                      ? "Confirm the requirements and answer the open questions."
+                      : status}
                   </span>
                 )}
               </div>

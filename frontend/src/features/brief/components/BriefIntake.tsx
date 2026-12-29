@@ -14,10 +14,8 @@ import { sampleRequest } from "@/features/brief/utils/project";
 export function BriefIntakeHeading() {
   return (
     <div className="request-heading">
+      <div className="crumb">Client Studio</div>
       <h1>Start a new project</h1>
-      <p className="muted">
-        Tell us what you want to build. No technical knowledge needed.
-      </p>
     </div>
   );
 }
@@ -100,19 +98,21 @@ export function BriefIntake({ controller, navigate }: BriefScreenProps) {
                 </>
               )}
             </Button>
+            {controller.busy ? (
+              <Button onClick={controller.cancelAnalysis}>
+                Cancel analysis
+              </Button>
+            ) : (
+              <Button
+                onClick={async () => {
+                  if (await controller.analyzeRequest(title, request, true))
+                    navigate(destination);
+                }}
+              >
+                Create manually
+              </Button>
+            )}
           </div>
-          {controller.busy ? (
-            <Button onClick={controller.cancelAnalysis}>Cancel analysis</Button>
-          ) : (
-            <Button
-              onClick={async () => {
-                if (await controller.analyzeRequest(title, request, true))
-                  navigate(destination);
-              }}
-            >
-              Create manually
-            </Button>
-          )}
           {controller.error && (
             <div className="notice" role="alert">
               <strong>Analysis failed.</strong> {controller.error}

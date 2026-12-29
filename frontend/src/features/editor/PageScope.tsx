@@ -26,13 +26,24 @@ export function PageScope({
   return (
     <>
       <PageHeading
-        label="Page scope"
-        title="Proposed pages"
-        description="Review these suggestions, add or rename pages, and confirm the actual page scope."
+        label={project.title}
+        title="Page scope"
+        description=""
         actions={
-          <Button primary onClick={() => navigate("studio")}>
-            <Eye size={17} /> View design
-          </Button>
+          <>
+            {isClient && (
+              <Button
+                onClick={() => document.getElementById("page-name")?.focus()}
+              >
+                <Plus size={16} />
+                Add page
+              </Button>
+            )}
+            <Button primary onClick={() => navigate("studio")}>
+              <Eye size={17} />
+              Open design
+            </Button>
+          </>
         }
       />
       <div className="overview-grid">
@@ -40,7 +51,7 @@ export function PageScope({
           <section className="panel">
             <div className="panel-head">
               <h2 className="icon-heading">
-                <PanelsTopLeft size={19} /> Website pages
+                <PanelsTopLeft size={19} /> Proposed pages
               </h2>
               <Pill kind={project.pageScopeConfirmed ? "done" : "open"}>
                 {project.pageScopeConfirmed
@@ -130,6 +141,7 @@ export function PageScope({
                   >
                     <Field label="New page">
                       <input
+                        id="page-name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         maxLength={80}
@@ -165,6 +177,20 @@ export function PageScope({
           </section>
           <section className="panel">
             <div className="panel-head">
+              <h2>Page decisions</h2>
+            </div>
+            <div className="panel-body stack">
+              <p>
+                {project.pageScopeConfirmed
+                  ? "Page scope confirmed."
+                  : "Review the proposed pages and their navigation before confirming the scope."}
+              </p>
+            </div>
+          </section>
+        </div>
+        <aside className="stack">
+          <section className="panel">
+            <div className="panel-head">
               <h2>Suggested navigation</h2>
             </div>
             <div className="panel-body stack">
@@ -191,47 +217,48 @@ export function PageScope({
             </div>
             <p className="panel-body">{project.raw}</p>
           </section>
-        </div>
-        <section className="panel">
-          <div className="panel-head">
-            <h2 className="icon-heading">
-              <UserRound size={19} /> Client details
-            </h2>
-          </div>
-          <div className="panel-body stack">
-            {(
-              [
-                ["name", "Name"],
-                ["organization", "Organization"],
-                ["email", "Email"],
-                ["goal", "Project goal"],
-                ["budget", "Budget expectation"],
-                ["deadline", "Preferred deadline"],
-              ] as const
-            ).map(([key, label]) => (
-              <Field key={key} label={label}>
-                <input
-                  value={client[key]}
-                  type={key === "email" ? "email" : "text"}
-                  readOnly={!isClient}
-                  onChange={(e) =>
-                    controller.commitProject(
-                      "Client details updated",
-                      label,
-                      (c) => ({
-                        ...c,
-                        clientDetails: {
-                          ...(c.clientDetails ?? emptyClientDetails),
-                          [key]: e.target.value,
-                        },
-                      }),
-                    )
-                  }
-                />
-              </Field>
-            ))}
-          </div>
-        </section>
+          <details className="panel scope-disclosure">
+            <summary>Client details</summary>
+            <div className="panel-head">
+              <h2 className="icon-heading">
+                <UserRound size={19} /> Client details
+              </h2>
+            </div>
+            <div className="panel-body stack">
+              {(
+                [
+                  ["name", "Name"],
+                  ["organization", "Organization"],
+                  ["email", "Email"],
+                  ["goal", "Project goal"],
+                  ["budget", "Budget expectation"],
+                  ["deadline", "Preferred deadline"],
+                ] as const
+              ).map(([key, label]) => (
+                <Field key={key} label={label}>
+                  <input
+                    value={client[key]}
+                    type={key === "email" ? "email" : "text"}
+                    readOnly={!isClient}
+                    onChange={(e) =>
+                      controller.commitProject(
+                        "Client details updated",
+                        label,
+                        (c) => ({
+                          ...c,
+                          clientDetails: {
+                            ...(c.clientDetails ?? emptyClientDetails),
+                            [key]: e.target.value,
+                          },
+                        }),
+                      )
+                    }
+                  />
+                </Field>
+              ))}
+            </div>
+          </details>
+        </aside>
       </div>
     </>
   );

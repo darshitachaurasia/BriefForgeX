@@ -84,26 +84,21 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
   return (
     <>
       <PageHeading
-        label="Clarifications"
+        label={project.title}
         title={developer ? "Questions for the client" : "Client questions"}
-        description={
-          developer
-            ? "Ask technical questions and review the client’s responses here."
-            : "Save each answer to update the shared brief."
-        }
+        description=""
+        badge={<Pill kind={open ? "open" : "done"}>{open} open</Pill>}
         actions={
-          <>
+          developer ? (
             <Button
               primary
-              onClick={() =>
-                navigate(project.role === "client" ? "studio" : "technical")
-              }
+              onClick={() => document.getElementById("ask-client")?.focus()}
             >
-              {project.role === "client"
-                ? "Continue to design"
-                : "Project proposal"}
+              + Ask a question
             </Button>
-          </>
+          ) : (
+            <Button onClick={() => navigate("brief")}>← Back to brief</Button>
+          )
         }
       />
       <div className="overview-grid">
@@ -112,6 +107,7 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
             <Panel icon={MessageCircle} title="Ask the client">
               <Field label="Raise a technical question">
                 <textarea
+                  id="ask-client"
                   value={technicalQuestion}
                   onChange={(e) => setTechnicalQuestion(e.target.value)}
                   maxLength={1000}
@@ -235,7 +231,7 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
               project.analysis.missingDecisions.length +
               project.analysis.inferredInformation.length >
               0 && (
-              <Panel title="Request analysis" icon={ScanText} collapsible>
+              <Panel title="Request analysis" icon={ScanText}>
                 <AnalysisNotes controller={controller} />
               </Panel>
             )}

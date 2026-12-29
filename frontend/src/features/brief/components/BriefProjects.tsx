@@ -18,20 +18,12 @@ export function BriefProjects({ controller, navigate }: BriefScreenProps) {
     <>
       <PageHeading
         title={client ? "My projects" : "Incoming projects"}
-        label="Projects"
-        description={
-          client
-            ? "Open a saved design or start a new request."
-            : "Review submitted briefs and their latest revisions."
-        }
+        label={client ? "Client Studio" : "Developer Studio"}
+        description=""
         actions={
           client ? (
-            <Button
-              extraClassName="mobile-project-action"
-              primary
-              onClick={() => navigate("intake")}
-            >
-              Start a request
+            <Button primary onClick={() => navigate("intake")}>
+              + New project
             </Button>
           ) : (
             <Button primary onClick={() => navigate("technical")}>
@@ -55,6 +47,12 @@ export function BriefProjects({ controller, navigate }: BriefScreenProps) {
       ) : (
         <div className="overview-grid">
           <section className="panel">
+            <div className="panel-head">
+              <h2 className="icon-heading">
+                <FolderOpen size={18} />
+                {client ? "Recent projects" : "Client requests"}
+              </h2>
+            </div>
             <div className="panel-body">
               <input
                 type="search"

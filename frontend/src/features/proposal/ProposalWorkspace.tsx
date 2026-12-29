@@ -80,34 +80,37 @@ export function ProposalWorkspace({
   }
   return (
     <div className="proposal-layout">
-      <div className="proposal-main">
-        <div className="studio-heading">
-          <div>
-            <h1>Project proposal</h1>
-            <p className="muted">
-              {project.title || "Awaiting a client brief"}
-            </p>
+      <div className="studio-heading">
+        <div>
+          <div className="crumb">
+            {project.title || "Awaiting a client brief"}
           </div>
           <div className="row wrap">
-            <Button disabled={!active} onClick={() => navigate("studio")}>
-              <ExternalLink size={16} /> View design
-            </Button>
-            {developer && (
-              <Button
-                primary
-                disabled={
-                  !proposalReady(proposal) ||
-                  proposal.status !== "draft" ||
-                  !project.sentToDeveloper ||
-                  open > 0
-                }
-                onClick={share}
-              >
-                <Send size={16} /> Share proposal
-              </Button>
-            )}
+            <h1>{developer ? "Project proposal" : "Developer proposal"}</h1>
+            <Pill>{proposal.status}</Pill>
           </div>
         </div>
+        <div className="row wrap">
+          <Button disabled={!active} onClick={() => navigate("studio")}>
+            <ExternalLink size={16} /> View design
+          </Button>
+          {developer && (
+            <Button
+              primary
+              disabled={
+                !proposalReady(proposal) ||
+                proposal.status !== "draft" ||
+                !project.sentToDeveloper ||
+                open > 0
+              }
+              onClick={share}
+            >
+              <Send size={16} /> Share proposal
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="proposal-main">
         <div className="proposal-progress panel">
           <button
             className="icon-heading proposal-next"
@@ -178,7 +181,7 @@ export function ProposalWorkspace({
           <section className="panel proposal-card">
             <div className="row between">
               <h2 className="icon-heading">
-                <CalendarDays size={19} /> Delivery plan
+                <CalendarDays size={19} /> Milestones
               </h2>
 
               {editable && proposal.milestones.length > 0 && (
@@ -280,35 +283,7 @@ export function ProposalWorkspace({
             proposal={proposal}
             onChange={(stack) => update({ stack })}
           />
-          <section className="panel proposal-card agreement-card">
-            <details>
-              <summary>
-                <strong className="icon-heading">
-                  <ShieldCheck size={19} /> Agreement terms{" "}
-                </strong>
-                <span className="terms-link">Review terms ›</span>
-              </summary>
-              <div className="stack">
-                <Field label="Risks and dependencies">
-                  <textarea
-                    value={proposal.risks}
-                    readOnly={!editable}
-                    onChange={(e) => update({ risks: e.target.value })}
-                  />
-                </Field>
-                <Field label="Payment, revisions and deliverables">
-                  <textarea
-                    value={proposal.terms}
-                    readOnly={!editable}
-                    onChange={(e) => update({ terms: e.target.value })}
-                  />
-                </Field>
-              </div>
-            </details>
-            <p className="terms-summary muted">
-              {proposal.terms || "Terms not finalized."}
-            </p>
-          </section>
+
           {proposal.feedback && (
             <section className="panel proposal-card">
               <h2 className="icon-heading">
@@ -430,6 +405,35 @@ export function ProposalWorkspace({
             </div>
           )}
         </section>
+        <section className="panel proposal-card agreement-card">
+          <details>
+            <summary>
+              <strong className="icon-heading">
+                <ShieldCheck size={19} /> Agreement terms{" "}
+              </strong>
+              <span className="terms-link">Review terms ›</span>
+            </summary>
+            <div className="stack">
+              <Field label="Risks and dependencies">
+                <textarea
+                  value={proposal.risks}
+                  readOnly={!editable}
+                  onChange={(e) => update({ risks: e.target.value })}
+                />
+              </Field>
+              <Field label="Payment, revisions and deliverables">
+                <textarea
+                  value={proposal.terms}
+                  readOnly={!editable}
+                  onChange={(e) => update({ terms: e.target.value })}
+                />
+              </Field>
+            </div>
+          </details>
+          <p className="terms-summary muted">
+            {proposal.terms || "Terms not finalized."}
+          </p>
+        </section>{" "}
         <section className="panel studio-panel">
           <h2 className="icon-heading">
             <Monitor size={19} /> Client design

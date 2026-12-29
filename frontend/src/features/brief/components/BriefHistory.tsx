@@ -23,17 +23,19 @@ export function BriefHistory({ controller, navigate }: BriefScreenProps) {
   return (
     <>
       <PageHeading
-        label="Project decisions"
+        label={project.title}
         title="Revision history"
-        description="Scope changes create a new revision and reopen approval."
+        description=""
         actions={
-          <Button onClick={() => navigate("brief")}>Back to brief</Button>
+          <Button onClick={controller.copyBriefMarkdown}>
+            Copy complete brief
+          </Button>
         }
       />
       <div className="overview-grid">
         <section className="panel">
           <div className="panel-head">
-            <h2>Activity log</h2>
+            <h2>Recent changes</h2>
             <span className="small muted">Latest first</span>
           </div>
           <div className="panel-body timeline">
@@ -62,7 +64,18 @@ export function BriefHistory({ controller, navigate }: BriefScreenProps) {
             </PagedList>
           </div>
         </section>
-        <aside>
+        <aside className="stack">
+          <Panel
+            title="Original request"
+            icon={History}
+            status={
+              <button className="text-action" onClick={() => navigate("brief")}>
+                Open brief
+              </button>
+            }
+          >
+            {project.raw}
+          </Panel>
           <Panel
             title="Current revision"
             icon={History}

@@ -40,7 +40,11 @@ export function CanvasViewport({
       canvas = content.current;
     if (!viewport || !canvas) return;
     const measure = () => {
-      const width = viewport.clientWidth,
+      const width = Math.max(
+          1,
+          viewport.clientWidth -
+            (thumbnail ? 0 : viewport.clientWidth > 520 ? 52 : 18),
+        ),
         height = viewport.clientHeight,
         contentHeight = canvas.offsetHeight;
       setSize((old) =>

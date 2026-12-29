@@ -28,7 +28,9 @@ import {
   Smartphone,
   SlidersHorizontal,
   Layers,
-  Bell,
+  MessageCircle,
+  ArrowRight,
+  PanelTop,
   Trash2,
   LayoutTemplate,
   Type,
@@ -729,6 +731,48 @@ export function DesignStudio({
   ] as const;
   return (
     <div className="studio-grid">
+      {" "}
+      <div className="studio-heading">
+        <div>
+          <div className="crumb">{editable ? "Design" : "Client design"}</div>
+          <div className="row">
+            <h1>{page?.name ?? "Design"}</h1>
+            <Pill>
+              {project.approved
+                ? "Approved"
+                : project.pageScopeConfirmed
+                  ? "Proposed design"
+                  : "Draft"}
+            </Pill>
+          </div>
+        </div>
+        <div className="row wrap">
+          {editable && !preview && (
+            <>
+              <Button onClick={() => setPalette((p) => !p)}>
+                <Plus size={18} /> Elements
+              </Button>
+              <Button primary onClick={controller.copyBriefMarkdown}>
+                <ClipboardCopy size={17} /> Copy complete brief
+              </Button>
+            </>
+          )}
+          {!editable && (
+            <>
+              <Button onClick={() => navigate("technical")}>
+                View proposal
+              </Button>
+              <Button primary onClick={controller.copyBriefMarkdown}>
+                <ClipboardCopy size={17} />
+                Copy complete brief
+              </Button>
+            </>
+          )}
+          <Button onClick={() => setPreview((p) => !p)}>
+            <Play size={18} /> {preview ? "Exit preview" : "Preview"}
+          </Button>
+        </div>
+      </div>
       <div
         className="studio-center"
         onDragOverCapture={paletteDrag}
@@ -741,58 +785,6 @@ export function DesignStudio({
             setInsertion(null);
         }}
       >
-        <div className="studio-heading">
-          <div className="row">
-            <h1>{page?.name ?? "Design"}</h1>
-            <Pill>
-              {project.approved
-                ? "Approved"
-                : project.pageScopeConfirmed
-                  ? "Proposed design"
-                  : "Draft"}
-            </Pill>
-          </div>
-          <div className="row wrap">
-            {open > 0 && (
-              <button
-                className="status-questions"
-                onClick={() => navigate("questions")}
-              >
-                <Bell size={15} />
-                {open} open questions
-              </button>
-            )}
-            {editable && !preview && (
-              <>
-                <Button onClick={() => setPalette((p) => !p)}>
-                  <Plus size={18} /> Elements
-                </Button>
-                <Button primary onClick={controller.copyBriefMarkdown}>
-                  <ClipboardCopy size={17} /> Copy complete brief
-                </Button>
-              </>
-            )}
-            <Button onClick={() => setPreview((p) => !p)}>
-              <Play size={18} /> {preview ? "Exit preview" : "Preview"}
-            </Button>
-          </div>
-        </div>
-        {!editable && (
-          <div className="row wrap studio-page-tabs">
-            {pages.map((p) => (
-              <Button
-                key={p.id}
-                small
-                primary={p.id === page?.id}
-                onClick={() =>
-                  controller.updateProject((c) => switchPage(c, p.id))
-                }
-              >
-                {p.name}
-              </Button>
-            ))}
-          </div>
-        )}
         {editable && !preview && palette && (
           <div
             className="studio-palette panel"
@@ -840,7 +832,7 @@ export function DesignStudio({
           key={device}
           tools={
             <>
-              <div className="row">
+              <div className="row undo-tools">
                 {editable && !preview && (
                   <>
                     <Button
@@ -862,7 +854,7 @@ export function DesignStudio({
                   </>
                 )}
               </div>
-              <div className="row">
+              <div className="row devices">
                 <Button
                   small
                   primary={device === "desktop"}
@@ -878,6 +870,15 @@ export function DesignStudio({
                   <Smartphone size={15} /> Mobile
                 </Button>
               </div>
+              {open > 0 && (
+                <button
+                  className="status-questions"
+                  onClick={() => navigate("questions")}
+                >
+                  <MessageCircle size={15} />
+                  {open} open questions
+                </button>
+              )}
             </>
           }
         >
@@ -938,8 +939,112 @@ export function DesignStudio({
         </CanvasViewport>
       </div>
       <aside className="studio-right">
+        <section className="studio-panel panel page-picker">
+          <div className="row between">
+            <h2 className="icon-heading">
+              <Layers size={18} />
+              Pages
+            </h2>
+            {editable && (
+              <button className="text-action" onClick={() => navigate("scope")}>
+                Manage
+              </button>
+            )}
+          </div>
+          {pages.map((p) => (
+            <button
+              key={p.id}
+              className="pick-page"
+              aria-pressed={p.id === page?.id}
+              onClick={() => {
+                setElement("block");
+                controller.updateProject((c) => switchPage(c, p.id));
+              }}
+            >
+              <PanelTop size={17} />
+              <span>{p.name}</span>
+              <small>{p.id === page?.id ? "Selected" : "View"}</small>
+            </button>
+          ))}
+        </section>
+        {editable && !preview && block && (
+          <section className="studio-panel panel quick-edit">
+            <h2 className="icon-heading">
+              <SlidersHorizontal size={18} />
+              {block.type} section
+            </h2>
+            <form
+              key={block.id + block.title}
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = String(
+                  new FormData(e.currentTarget).get("headline") ?? "",
+                ).trim();
+                if (title && title !== block.title)
+                  editBlock(block.id, (b) => ({ ...b, title }));
+              }}
+            >
+              <label className="field">
+                Headline
+                <input
+                  name="headline"
+                  required
+                  maxLength={500}
+                  defaultValue={block.title}
+                />
+              </label>
+              <div className="row wrap">
+                <span className="small muted">Colors</span>
+                {["#164d3c", "#dceeb8", "#f3f6ef", "#242422"].map(
+                  (color, i) => (
+                    <button
+                      type="button"
+                      key={color}
+                      className="paint"
+                      aria-label={"Section color " + color}
+                      style={{ background: color }}
+                      onClick={() =>
+                        editBlock(block.id, (b) => ({
+                          ...b,
+                          style: {
+                            ...elementStyle(b, "block"),
+                            background: color,
+                            color: i === 0 || i === 3 ? "#ffffff" : "#242422",
+                          },
+                        }))
+                      }
+                    />
+                  ),
+                )}
+              </div>
+              <Button type="submit" small>
+                <CheckCircle2 size={15} />
+                Apply text
+              </Button>
+            </form>
+          </section>
+        )}
+        {editable ? (
+          <Button onClick={() => navigate("review")}>
+            <ArrowRight size={16} />
+            Review & export
+          </Button>
+        ) : (
+          <>
+            <section className="studio-panel panel">
+              <h2>Original request</h2>
+              <p>{project.raw}</p>
+            </section>
+            <Button primary onClick={() => navigate("questions")}>
+              Ask about this design
+            </Button>
+          </>
+        )}
+
         {editable && !preview ? (
-          <section className="studio-panel panel inspector-panel">
+          <details className="studio-panel panel inspector-panel">
+            <summary>Advanced design tools</summary>
             <h2 className="icon-heading">
               <SlidersHorizontal size={19} /> Design
             </h2>
@@ -1112,48 +1217,8 @@ export function DesignStudio({
                 </p>
               )}
             </div>
-          </section>
-        ) : (
-          <section className="studio-panel panel">
-            <h2>{editable ? "Page preview" : "Client design"}</h2>
-            <p className="small muted">
-              {editable
-                ? "Editing is paused."
-                : "Read-only design review. The client owns the design."}
-            </p>
-          </section>
-        )}
-        <section className="studio-panel panel decision-card">
-          <div className="row between">
-            <h2 className="icon-heading">
-              <Bell size={19} /> Decisions needed
-            </h2>
-            <span className="question-count">
-              {open + (project.pageScopeConfirmed ? 0 : 1)}
-            </span>
-          </div>
-          <div className="progress">
-            <i
-              style={{
-                width: `${project.questions.length ? ((project.questions.length - open) / project.questions.length) * 100 : project.pageScopeConfirmed ? 100 : 0}%`,
-              }}
-            />
-          </div>
-          <p className="small muted">
-            {project.questions.length - open} of {project.questions.length}{" "}
-            answered
-          </p>
-          {!project.pageScopeConfirmed && (
-            <div className="notice">
-              <button className="text-link" onClick={() => navigate("scope")}>
-                Page count needs confirmation
-              </button>
-            </div>
-          )}
-          <Button primary onClick={() => navigate("questions")}>
-            Review questions
-          </Button>
-        </section>
+          </details>
+        ) : null}
       </aside>
     </div>
   );

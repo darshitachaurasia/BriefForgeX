@@ -25,30 +25,26 @@ export function BriefWelcome({ controller, navigate }: BriefScreenProps) {
     <main className="role-welcome">
       <header className="welcome-title">
         <h1>Welcome to BriefForgeX</h1>
-        <p className="muted">
-          From a project idea to a clear, agreed plan. Choose your workspace to
-          get started.
-        </p>
+        <p className="muted">Choose how you want to work on your project.</p>
       </header>
       <div className="role-cards">
         <button className="role-choice panel" onClick={() => enter("client")}>
           <span className="role-choice-icon">
-            <UsersRound size={30} strokeWidth={1.7} />
+            <UsersRound size={18} strokeWidth={1.7} />
           </span>
           <h2>I'm a client</h2>
           <p className="muted">
-            Describe what you want to build and shape it before handing it to a
-            developer.
+            Shape your idea into a design and a clear brief.
           </p>
           <ul className="role-task-list">
             <li>
               <FileText size={19} /> Create a project brief
             </li>
             <li>
-              <MessageCircle size={19} /> Answer important questions
+              <MessageCircle size={19} /> Review scope and deliverables
             </li>
             <li>
-              <PanelsTopLeft size={19} /> Edit your website design
+              <PanelsTopLeft size={19} /> Edit the design
             </li>
           </ul>
           <span className="role-choice-action primary-choice">
@@ -60,12 +56,11 @@ export function BriefWelcome({ controller, navigate }: BriefScreenProps) {
           onClick={() => enter("developer")}
         >
           <span className="role-choice-icon">
-            <Code2 size={30} strokeWidth={1.7} />
+            <Code2 size={18} strokeWidth={1.7} />
           </span>
           <h2>I'm a developer</h2>
           <p className="muted">
-            Review a client's brief, work through technical details and prepare
-            a proposal.
+            Turn a client brief into a technical plan and proposal.
           </p>
           <ul className="role-task-list">
             <li>

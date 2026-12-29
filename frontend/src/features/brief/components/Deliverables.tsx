@@ -67,50 +67,68 @@ export function Deliverables({
                 );
               }}
             />
-            <span>{item}</span>
+            <span>
+              {item}
+              {compact && (
+                <small className="small muted" style={{ display: "block" }}>
+                  {project.deliverablesCompleted.includes(item)
+                    ? "Confirmed"
+                    : "Needs confirmation"}
+                </small>
+              )}
+            </span>
           </label>
-          <Button
-            small
-            onClick={() => {
-              setEditing(item);
-              setDraft(item);
-            }}
-          >
-            Rename
-          </Button>
-          <Button
-            small
-            disabled={item === editing}
-            danger
-            onClick={() =>
-              controller.commitProject(
-                "Deliverable removed",
-                item,
-                (current) =>
-                  current.analysis
-                    ? {
-                        ...current,
-                        analysis: {
-                          ...current.analysis,
-                          deliverables: current.analysis.deliverables.filter(
-                            (value) => value !== item,
-                          ),
-                        },
-                        deliverablesCompleted:
-                          current.deliverablesCompleted.filter(
-                            (value) => value !== item,
-                          ),
-                      }
-                    : current,
-              )
-            }
-          >
-            Remove
-          </Button>
+          <details className="item-tools">
+            <summary aria-label={"Manage " + item}>•••</summary>
+            <div className="row wrap">
+              <Button
+                small
+                onClick={() => {
+                  setEditing(item);
+                  setDraft(item);
+                }}
+              >
+                Rename
+              </Button>
+              <Button
+                small
+                disabled={item === editing}
+                danger
+                onClick={() =>
+                  controller.commitProject(
+                    "Deliverable removed",
+                    item,
+                    (current) =>
+                      current.analysis
+                        ? {
+                            ...current,
+                            analysis: {
+                              ...current.analysis,
+                              deliverables:
+                                current.analysis.deliverables.filter(
+                                  (value) => value !== item,
+                                ),
+                            },
+                            deliverablesCompleted:
+                              current.deliverablesCompleted.filter(
+                                (value) => value !== item,
+                              ),
+                          }
+                        : current,
+                  )
+                }
+              >
+                Remove
+              </Button>
+            </div>
+          </details>
         </div>
       ))}
       {compact && !adding && !editing ? (
-        <button className="text-action" onClick={() => setAdding(true)}>
+        <button
+          className="text-action add-output"
+          onClick={() => setAdding(true)}
+        >
           + Add deliverable
         </button>
       ) : (

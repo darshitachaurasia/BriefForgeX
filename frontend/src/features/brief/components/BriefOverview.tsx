@@ -3,7 +3,8 @@ import { RequirementStatus } from "./RequirementStatus";
 import { AnalysisNotes } from "./AnalysisNotes";
 import {
   CheckCircle2,
-  CircleHelp,
+  ArrowRight,
+  ChevronRight,
   ClipboardCheck,
   Quote,
   ArrowUpRight,
@@ -79,7 +80,12 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
       <PageHeading
         label="Project brief"
         title={project.title}
-        description="Check the evidence and resolve open decisions."
+        description=""
+        badge={
+          <Pill kind={project.approved ? "done" : "open"}>
+            {project.approved ? "Approved" : "In review"}
+          </Pill>
+        }
         actions={
           <>
             <Button onClick={() => navigate("studio")}>
@@ -97,6 +103,7 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
                 )
               }
             >
+              <ArrowRight size={17} />
               {project.role === "client"
                 ? open
                   ? "Answer questions"
@@ -114,7 +121,7 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
               <Quote size={17} />
               Original request
             </h2>
-            <p>{project.raw}</p>
+            <p>“{project.raw}”</p>
           </div>
           {project.analysis && (
             <div>
@@ -128,6 +135,7 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
                     setEditing(!editing);
                   }}
                 >
+                  <PencilLine size={14} />
                   {editing ? "Cancel" : "Edit"}
                 </button>
               </h2>
@@ -239,7 +247,12 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
           )}
         </div>
         <Panel
-          title="Clarification questions"
+          title={
+            <>
+              Clarification questions{" "}
+              <span className="question-count">{open}</span>
+            </>
+          }
           icon={MessageCircle}
           status={
             hasNotes ? (
@@ -269,6 +282,17 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
             {project.questions.map((q, i) => (
               <li key={q.id}>
                 <span aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+                <small className="topic">
+                  {/budget|timeline|launch date|deadline|cost/i.test(q.name)
+                    ? "Budget & timeline"
+                    : /who|audience|join|users|target/i.test(q.name)
+                      ? "Audience"
+                      : /features|functionality/i.test(q.name)
+                        ? "Core features"
+                        : q.source === "Developer question"
+                          ? "Developer"
+                          : "Project details"}
+                </small>
                 <div>
                   <strong>{q.name}</strong>
                   <p className="small muted">
@@ -308,6 +332,7 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
                       setAnswer(q.answer);
                     }}
                   >
+                    <ArrowRight size={15} />
                     {q.answer ? "Edit" : "Answer"}
                   </Button>
                 )}
@@ -316,18 +341,17 @@ export function BriefOverview({ controller, navigate }: BriefScreenProps) {
           </ol>
         </Panel>
         <section className="panel brief-bottom">
-          <h2>
-            <CheckCircle2 size={18} />
-            Scope review
-          </h2>
-          <span className="small muted">
-            {pending} to confirm · {open} open questions ·{" "}
-            {project.questions.length - open} answered
-          </span>
-          <Pill kind={project.approved ? "done" : "open"}>
-            {project.approved ? "Approved" : "In review"}
-          </Pill>
-          <Button onClick={() => navigate("review")}>Review scope</Button>
+          <ClipboardCheck size={19} />
+          <div>
+            <h3>Scope review</h3>
+            <p className="small muted">
+              {pending} to confirm · {open} questions to answer
+            </p>
+          </div>
+          <Button onClick={() => navigate("review")}>
+            <ChevronRight size={16} />
+            Review scope
+          </Button>
         </section>
       </div>
     </>

@@ -49,24 +49,18 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
   return (
     <>
       <PageHeading
-        label="Requirements"
-        title={
-          project.role === "client"
-            ? "Project requirements"
-            : "Developer requirements"
-        }
-        description="Inspect a requirement or question against the original request."
+        label={project.title}
+        title="Requirements"
+        description=""
         actions={
-          <Button
-            primary
-            onClick={() =>
-              navigate(project.role === "client" ? "questions" : "technical")
-            }
-          >
-            {project.role === "client"
-              ? "Client clarifications"
-              : "Project proposal"}
-          </Button>
+          <>
+            <Button onClick={() => navigate("studio")}>Client design</Button>
+            <Button primary onClick={() => navigate("questions")}>
+              {project.role === "client"
+                ? "Client questions"
+                : "+ Ask a question"}
+            </Button>
+          </>
         }
       />
       <div className="overview-grid req-layout">
@@ -206,6 +200,15 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
           </Panel>
         </div>
         <aside className="stack">
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Original request</h2>
+              <button className="text-action" onClick={() => navigate("brief")}>
+                Open brief
+              </button>
+            </div>
+            <p className="panel-body">{project.raw}</p>
+          </section>
           {chosen && (
             <Panel
               title={<span id="evidence">Evidence</span>}

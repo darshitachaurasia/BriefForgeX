@@ -25,13 +25,16 @@ export function BriefTechnical({ controller, navigate }: BriefScreenProps) {
   return (
     <>
       <PageHeading
-        label="Technical plan"
+        label={project.title}
         title="Technical plan"
-        description="Document implementation choices and acceptance tests against the current scope."
+        description=""
         actions={
-          <Button primary onClick={() => navigate("handoff")}>
-            Shared brief
-          </Button>
+          <>
+            <Button onClick={() => navigate("technical")}>View proposal</Button>
+            <Button primary onClick={() => navigate("handoff")}>
+              Final handoff
+            </Button>
+          </>
         }
       />
       <div className="detail-grid scope-layout">

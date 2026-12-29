@@ -27,9 +27,14 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
   return (
     <>
       <PageHeading
-        label="Scope approval"
+        label={project.title}
+        badge={
+          <Pill kind={project.approved ? "done" : "open"}>
+            {project.approved ? "Approved" : "In review"}
+          </Pill>
+        }
         title="Review & export"
-        description="Confirm the requirements, client answers and visual design before creating the agreed brief."
+        description=""
         actions={
           <>
             <Button onClick={() => navigate("studio")}>View design</Button>
@@ -44,12 +49,91 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
       />
       <div className="overview-grid scope-layout">
         <div className="scope-column">
-          <ScopeDetails controller={controller} navigate={navigate} />
+          <Panel icon={ClipboardCheck} title="Approval checklist">
+            {[
+              [
+                "Confirm project requirements",
+                "Check each item against the original request.",
+                "Review",
+                "brief",
+              ],
+              [
+                "Answer client questions",
+                open + " open decisions",
+                "Answer",
+                "questions",
+              ],
+              [
+                "Confirm page scope",
+                allPages(project).length + " proposed pages",
+                "View pages",
+                "scope",
+              ],
+              [
+                "Review the draft design",
+                "Check the copy and layout before approval.",
+                "Preview",
+                "studio",
+              ],
+            ].map(([title, detail, action, target]) => (
+              <div key={target} className="row between wrap scope-entry">
+                <div>
+                  <h3>{title}</h3>
+                  <p className="small muted">{detail}</p>
+                </div>
+                <button
+                  className="text-action"
+                  onClick={() => navigate(target!)}
+                >
+                  {action}
+                </button>
+              </div>
+            ))}
+          </Panel>
+          <Panel icon={ClipboardList} title="Deliverables">
+            <Deliverables controller={controller} compact />
+          </Panel>
+          <details className="panel scope-disclosure">
+            <summary>Review full scope and evidence</summary>
+            <div className="stack">
+              <ScopeDetails controller={controller} navigate={navigate} />
+            </div>
+          </details>
         </div>
         <aside className="stack">
+          <Panel icon={Download} title="Export options">
+            <div className="row between wrap scope-entry">
+              <div>
+                <h3>Complete brief</h3>
+                <p className="small muted">
+                  Markdown with evidence and decisions
+                </p>
+              </div>
+              <Button small onClick={() => controller.download("md")}>
+                Download
+              </Button>
+            </div>
+            <div className="row between wrap scope-entry">
+              <div>
+                <h3>Project data</h3>
+                <p className="small muted">Structured JSON</p>
+              </div>
+              <Button small onClick={() => controller.download("json")}>
+                Download
+              </Button>
+            </div>
+            <div className="row wrap">
+              <Button small onClick={controller.copyBriefMarkdown}>
+                Copy complete brief
+              </Button>
+              <Button small onClick={() => window.print()}>
+                Print / PDF
+              </Button>
+            </div>
+          </Panel>
           <Panel
             icon={ClipboardCheck}
-            title="Approval checklist"
+            title="Scope approval"
             status={
               <Pill
                 kind={
@@ -127,22 +211,6 @@ export function BriefReview({ controller, navigate }: BriefScreenProps) {
                 </Button>
               </>
             )}
-          </Panel>
-          <Panel icon={Download} title="Export options">
-            <div className="row wrap">
-              <Button small onClick={() => controller.download("md")}>
-                Markdown
-              </Button>
-              <Button small onClick={() => controller.download("json")}>
-                JSON
-              </Button>
-              <Button small onClick={() => window.print()}>
-                Print / PDF
-              </Button>
-            </div>
-          </Panel>
-          <Panel icon={ClipboardList} title="Deliverables checklist">
-            <Deliverables controller={controller} />
           </Panel>
         </aside>
       </div>

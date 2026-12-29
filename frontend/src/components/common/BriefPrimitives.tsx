@@ -71,7 +71,9 @@ export function PageHeading({
   title,
   description,
   actions,
+  badge,
 }: {
+  badge?: ReactNode;
   label: string;
   title: string;
   description: string;
@@ -86,8 +88,15 @@ export function PageHeading({
       </div>
       <div className="heading">
         <div>
-          <h1>{title}</h1>
-          <p>{description}</p>
+          {badge ? (
+            <div className="row wrap">
+              <h1>{title}</h1>
+              {badge}
+            </div>
+          ) : (
+            <h1>{title}</h1>
+          )}
+          {description && <p>{description}</p>}
         </div>
         <div className="row wrap">{actions}</div>
       </div>
