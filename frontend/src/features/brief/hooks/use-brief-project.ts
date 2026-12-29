@@ -20,6 +20,7 @@ export function useBriefProject() {
   const hydrated = useBriefStore((state) => state.hydrated);
   const archived = useBriefStore((state) => state.archivedProjects);
   const [pending, setPending] = useState<AbortController>();
+  const [manualCopy, setManualCopy] = useState("");
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
   const setIntakeDraft = useBriefStore.getState().setIntakeDraft;
@@ -193,11 +194,13 @@ export function useBriefProject() {
   }
 
   async function copyBriefMarkdown() {
+    // Read after canvas blur so the last inline edit is included.
+    const markdown = buildBriefMarkdown(useBriefStore.getState().project);
     try {
-      await navigator.clipboard.writeText(buildBriefMarkdown(project));
+      await navigator.clipboard.writeText(markdown);
       showToast("Complete brief copied as Markdown");
     } catch {
-      showToast("Clipboard is unavailable. Use Download Markdown instead.");
+      setManualCopy(markdown);
     }
   }
 
@@ -223,6 +226,8 @@ export function useBriefProject() {
 
     download,
     copyBriefMarkdown,
+    manualCopy,
+    closeManualCopy: () => setManualCopy(""),
     error,
   };
 }
