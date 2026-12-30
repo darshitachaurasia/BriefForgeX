@@ -18,7 +18,8 @@ export async function analyzeBrief(
   input: BriefAnalyzeRequest,
   signal: AbortSignal,
 ): Promise<BriefAnalysis> {
-  const origin = import.meta.env.VITE_API_ORIGIN ??
+  const origin =
+    import.meta.env.VITE_API_ORIGIN ??
     (import.meta.env.PROD ? window.location.origin : "http://localhost:3000");
   const response = await fetch(new URL("/api/v1/briefs/analyze", origin), {
     method: "POST",

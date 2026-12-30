@@ -60,7 +60,7 @@ export function CanvasViewport({
     observer.observe(canvas);
     measure();
     return () => observer.disconnect();
-  }, []);
+  }, [thumbnail]);
   useLayoutEffect(() => {
     frame.current?.scrollTo(0, 0);
   }, [pageId, device]);

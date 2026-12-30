@@ -204,7 +204,9 @@ export function PageScope({
                   }}
                 >
                   <span>
-                    {String(i + 1).padStart(2, "0")}　{page.name || "Untitled"}
+                    {String(i + 1).padStart(2, "0")}
+                    {"\u3000"}
+                    {page.name || "Untitled"}
                   </span>
                   <Eye size={16} />
                 </button>

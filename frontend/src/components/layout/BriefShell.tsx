@@ -90,14 +90,18 @@ export function BriefShell({
     if (!ready || viewed.has(key)) return;
     try {
       if (localStorage.getItem(key) === "1") return;
-    } catch {}
+    } catch {
+      // If storage is blocked, the in-memory set still tracks this session.
+    }
     setTour(true);
   }, [ready, key]);
   function finish() {
     viewed.add(key);
     try {
       localStorage.setItem(key, "1");
-    } catch {}
+    } catch {
+      // The tour can still close without persistent storage.
+    }
     setTour(false);
   }
   const welcome = route === "welcome";
