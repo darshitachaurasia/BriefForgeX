@@ -1,5 +1,8 @@
+import { FileSearch, PlusCircle } from "lucide-react";
+import { RequirementStatus } from "./RequirementStatus";
 import { useEffect, useState } from "react";
 import {
+  Panel,
   Button,
   Field,
   PageHeading,
@@ -16,7 +19,7 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
       id: requirement.id,
       name: requirement.name,
       source: `“${requirement.quote}”`,
-      status: "Confirmed",
+      status: requirement.kind === "confirmed" ? "Confirmed" : "Pending",
     })),
     ...project.questions.map((question) => ({
       id: "question:" + question.id,
@@ -34,8 +37,7 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
   const [quote, setQuote] = useState("");
   const chosen = visible.find((row) => row.id === selected) || visible[0];
   const chosenRequirement = project.requirements.find(
-    (requirement) =>
-      chosen?.status === "Confirmed" && requirement.id === chosen?.id,
+    (requirement) => requirement.id === chosen?.id,
   );
   useEffect(
     () => setRequirementDraft(chosenRequirement?.name ?? ""),
@@ -47,96 +49,104 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
   return (
     <>
       <PageHeading
-        label="Requirements"
-        title={
-          project.role === "client"
-            ? "Project requirements"
-            : "Developer requirements"
-        }
-        description="Review confirmed facts against the source request, then resolve missing details with the client."
+        label={project.title}
+        title="Requirements"
+        description=""
         actions={
-          <Button
-            primary
-            onClick={() =>
-              navigate(project.role === "client" ? "questions" : "technical")
-            }
-          >
-            {project.role === "client"
-              ? "Client clarifications"
-              : "Draft technical plan"}
-          </Button>
+          <>
+            <Button onClick={() => navigate("studio")}>Client design</Button>
+            <Button primary onClick={() => navigate("questions")}>
+              {project.role === "client"
+                ? "Client questions"
+                : "+ Ask a question"}
+            </Button>
+          </>
         }
       />
-      <div className="overview-grid req-layout" style={{ marginTop: 20 }}>
-        <div className="panel">
-          <div className="panel-head wrap">
-            <h2>Requirement register</h2>
-            <div className="tabbar">
-              {["all", "confirmed", "open", "answered"].map((tab) => (
-                <button
-                  type="button"
-                  key={tab}
-                  className={`tab ${filter === tab ? "active" : ""}`}
-                  onClick={() => setFilter(tab)}
-                >
-                  {tab.slice(0, 1).toUpperCase() + tab.slice(1)}
-                </button>
-              ))}
+      <div className="overview-grid req-layout">
+        <div className="stack">
+          <div className="panel">
+            <div className="panel-head wrap">
+              <h2>Requirement register</h2>
+              <div className="tabbar">
+                {["all", "pending", "confirmed", "open", "answered"].map(
+                  (tab) => (
+                    <button
+                      type="button"
+                      key={tab}
+                      aria-pressed={filter === tab}
+                      className={`tab ${filter === tab ? "active" : ""}`}
+                      onClick={() => setFilter(tab)}
+                    >
+                      {tab.slice(0, 1).toUpperCase() + tab.slice(1)}
+                    </button>
+                  ),
+                )}
+              </div>
+            </div>
+            <div className="table-scroll">
+              <table className="reqtable">
+                <thead>
+                  <tr>
+                    <th>Requirement / question</th>
+                    <th>Status</th>
+                    <th>Inspect</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!visible.length && (
+                    <tr>
+                      <td colSpan={3} className="muted">
+                        {project.requirements.length || project.questions.length
+                          ? "No records for this filter."
+                          : "No requirements or clarification questions yet. Analyze a client request first."}
+                      </td>
+                    </tr>
+                  )}
+                  {visible.map((row) => (
+                    <tr
+                      key={row.id}
+                      aria-current={chosen?.id === row.id ? "true" : undefined}
+                    >
+                      <td>
+                        <strong>{row.name}</strong>
+                        <span className="small muted">{row.source}</span>
+                      </td>
+                      <td>
+                        <Pill
+                          kind={
+                            row.status === "Open" || row.status === "Pending"
+                              ? "open"
+                              : "done"
+                          }
+                        >
+                          {row.status}
+                        </Pill>
+                      </td>
+                      <td>
+                        <Button
+                          small
+                          onClick={() => {
+                            setSelected(row.id);
+                            document
+                              .getElementById("evidence")
+                              ?.scrollIntoView({ block: "nearest" });
+                          }}
+                        >
+                          Inspect
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
-          <div className="table-scroll">
-            <table className="reqtable">
-              <thead>
-                <tr>
-                  <th>Requirement / question</th>
-                  <th>Status</th>
-                  <th>Inspect</th>
-                </tr>
-              </thead>
-              <tbody>
-                {!visible.length && (
-                  <tr>
-                    <td colSpan={3} className="muted">
-                      {project.requirements.length || project.questions.length
-                        ? "No records for this filter."
-                        : "No requirements or clarification questions yet. Analyze a client request first."}
-                    </td>
-                  </tr>
-                )}
-                {visible.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <strong>{row.name}</strong>
-                      <span className="small muted">{row.source}</span>
-                    </td>
-                    <td>
-                      <Pill kind={row.status === "Open" ? "open" : "done"}>
-                        {row.status}
-                      </Pill>
-                    </td>
-                    <td>
-                      <Button
-                        small
-                        onClick={() => {
-                          setSelected(row.id);
-                          document
-                            .getElementById("evidence")
-                            ?.scrollIntoView({ block: "nearest" });
-                        }}
-                      >
-                        Inspect
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <aside className="stack">
-          <div className="card stack">
-            <h2>Add requirement</h2>
-            <p className="source">{project.raw}</p>
+          <Panel title="Add requirement" icon={PlusCircle}>
+            <details className="request-evidence">
+              <summary>Original request</summary>
+              <blockquote>{project.raw}</blockquote>
+            </details>
             <Field label="New requirement">
               <input
                 maxLength={500}
@@ -169,7 +179,13 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
                     ...current,
                     requirements: [
                       ...current.requirements,
-                      { id, name, quote: evidence, kind: "confirmed" },
+                      {
+                        id,
+                        name,
+                        quote: evidence,
+                        kind:
+                          current.role === "client" ? "confirmed" : "pending",
+                      },
                     ],
                   }),
                 );
@@ -181,13 +197,34 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
             >
               Add requirement
             </Button>
-          </div>
+          </Panel>
+        </div>
+        <aside className="stack">
+          <section className="panel">
+            <div className="panel-head">
+              <h2>Original request</h2>
+              <button className="text-action" onClick={() => navigate("brief")}>
+                Open brief
+              </button>
+            </div>
+            <p className="panel-body">{project.raw}</p>
+          </section>
           {chosen && (
-            <aside className="card stack">
-              <h2 id="evidence">Evidence</h2>
-              <Pill kind={chosen.status === "Open" ? "open" : "done"}>
-                {chosen.status}
-              </Pill>
+            <Panel
+              title={<span id="evidence">Evidence</span>}
+              icon={FileSearch}
+              status={
+                <Pill
+                  kind={
+                    chosen.status === "Open" || chosen.status === "Pending"
+                      ? "open"
+                      : "done"
+                  }
+                >
+                  {chosen.status}
+                </Pill>
+              }
+            >
               {chosenRequirement ? (
                 <>
                   <Field label="Requirement name">
@@ -200,8 +237,15 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
                     />
                   </Field>
                   <div>
-                    <span className="label">Immutable source evidence</span>
+                    <span className="label">Original quote</span>
                     <div className="source">“{chosenRequirement.quote}”</div>
+                    {chosenRequirement.kind === "pending" &&
+                      chosenRequirement.name === requirementDraft.trim() && (
+                        <RequirementStatus
+                          controller={controller}
+                          item={chosenRequirement}
+                        />
+                      )}
                   </div>
                   <Button
                     primary
@@ -225,7 +269,14 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
                           requirements: current.requirements.map(
                             (requirement) =>
                               requirement.id === chosenRequirement.id
-                                ? { ...requirement, name }
+                                ? {
+                                    ...requirement,
+                                    name,
+                                    kind:
+                                      current.role === "client"
+                                        ? requirement.kind
+                                        : "pending",
+                                  }
                                 : requirement,
                           ),
                         }),
@@ -263,13 +314,17 @@ export function BriefRequirements({ controller, navigate }: BriefScreenProps) {
                   <div className="source">{chosen.source}</div>
                 </>
               )}
-              <Button onClick={() => navigate("brief")}>
-                View original brief
-              </Button>
-              <Button primary onClick={() => navigate("questions")}>
-                {project.role === "client" ? "Answer questions" : "Ask client"}
-              </Button>
-            </aside>
+              <div className="row wrap">
+                <Button small onClick={() => navigate("brief")}>
+                  View original brief
+                </Button>
+                <Button small onClick={() => navigate("questions")}>
+                  {project.role === "client"
+                    ? "Answer questions"
+                    : "Ask client"}
+                </Button>
+              </div>
+            </Panel>
           )}
         </aside>
       </div>

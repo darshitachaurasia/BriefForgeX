@@ -1,0 +1,308 @@
+/* Keep the proposal surface open and group each decision in its own card. */
+.proposal-layout {
+  --proposal-gap: clamp(9px, calc(3dvh - 14px), 16px);
+  --proposal-pad: clamp(12px, 1.16vw, 20px);
+  font-size: var(--ui-size);
+  --control-size: clamp(34px, 4.1dvh, 42px);
+}
+.approved-layout .proposal-layout .proposal-main {
+  padding: 0;
+  gap: clamp(12px, calc(4dvh - 20px), 20px);
+}
+.approved-layout .proposal-layout .proposal-sections {
+  gap: var(--proposal-gap);
+}
+.approved-layout .proposal-layout .proposal-card {
+  padding: clamp(8px, calc(3dvh - 18px), 13px) var(--proposal-pad);
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.proposal-layout .studio-heading {
+  padding-top: clamp(4px, calc(4dvh - 25px), 16px);
+}
+.proposal-main .studio-heading h1 {
+  font-size: var(--page-title);
+  font-weight: 760;
+  letter-spacing: -0.045em;
+}
+.proposal-layout .studio-heading .btn,
+.proposal-layout .studio-panel .btn {
+  font-size: 0.94em;
+}
+.proposal-layout .btn svg,
+.proposal-layout .edit-section svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+.approved-layout .proposal-layout .panel h2,
+.proposal-layout summary strong.icon-heading {
+  font-size: var(--panel-title);
+  font-weight: 730;
+  letter-spacing: -0.04em;
+}
+.proposal-layout .proposal-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 41%) minmax(0, 1fr);
+  font-size: 1em;
+  padding: clamp(7px, 1.2dvh, 13px) var(--proposal-pad);
+}
+.proposal-layout .proposal-next {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 1em;
+  text-align: left;
+  border-right: 1px solid var(--border);
+  padding-right: 6px;
+  min-height: 100%;
+  justify-content: start;
+  gap: 10px;
+}
+.proposal-layout .proposal-next svg:last-child {
+  color: var(--accent-text);
+}
+.proposal-layout .proposal-steps {
+  font-size: 0.88em;
+  padding-left: 4%;
+}
+.proposal-steps span {
+  padding-top: 1.45em;
+}
+.proposal-steps span::after {
+  width: 0.8em;
+  height: 0.8em;
+  border-width: 3px;
+}
+.proposal-steps span::before {
+  top: 0.52em;
+}
+.proposal-layout .edit-section,
+.proposal-layout .add-milestone {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 0.94em;
+  min-height: var(--control-size);
+  padding: 5px 13px;
+  font-weight: 600;
+}
+.proposal-layout .add-milestone {
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--brand-accent) 55%, var(--panel));
+}
+.proposal-layout .edit-section:hover {
+  background: var(--surface);
+}
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--faint);
+  border-radius: 11px;
+  padding-block: clamp(10px, 1.45dvh, 15px);
+}
+.metric-strip > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding-inline: clamp(11px, 2vw, 36px);
+  overflow-wrap: anywhere;
+}
+.metric-strip > div + div {
+  border-left: 1px solid var(--border);
+}
+.metric-strip span,
+.metric-strip small {
+  font-size: 0.88em;
+  font-weight: 550;
+}
+.metric-strip strong {
+  font-size: clamp(21px, 2.1vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+}
+.scope-description,
+.terms-summary,
+.metric-strip small {
+  color: var(--muted);
+}
+.scope-description {
+  white-space: pre-wrap;
+  margin-bottom: clamp(4px, 1dvh, 12px);
+}
+.sharing-notice,
+.proposal-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sharing-notice {
+  background: color-mix(in srgb, #ffb332 16%, var(--panel));
+  color: var(--accent-text);
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 0.85em;
+  margin-top: 9px;
+}
+.sharing-notice svg,
+.proposal-hint svg {
+  flex: none;
+}
+.proposal-hint {
+  margin-top: 3px;
+}
+.proposal-layout .tech-chips span {
+  background: var(--faint);
+  font-size: 0.92em;
+  gap: 10px;
+  min-height: var(--control-size);
+}
+.proposal-layout :is(.terms-link, .small, .terms-summary) {
+  font-size: 0.96em;
+}
+.proposal-layout .agreement-card summary {
+  min-height: 1.8em;
+}
+.proposal-layout .client-avatar {
+  width: clamp(48px, 4vw, 66px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: 1.55em;
+}
+.proposal-layout .client-profile strong {
+  font-size: 1.2em;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.proposal-layout .client-info {
+  font-size: 0.89em;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  padding-inline: 6px;
+  align-items: center;
+}
+.client-email {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.client-constraints {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: color-mix(in srgb, var(--highlight) 34%, var(--panel));
+  padding-block: 10px;
+}
+.client-constraints > div {
+  padding-inline: clamp(9px, 1.25vw, 22px);
+}
+.client-constraints span {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+.client-constraints strong {
+  font-size: 1.4em;
+}
+.approved-layout .proposal-layout .studio-panel {
+  gap: clamp(7px, 0.96dvh, 11px);
+  padding: clamp(11px, 0.93vw, 16px);
+}
+.proposal-layout .proposal-thumbnail {
+  height: clamp(144px, 21dvh, 235px);
+}
+.proposal-layout .design-page-names button {
+  font-size: 0.92em;
+}
+@media (min-width: 1201px) {
+  .proposal-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(302px, 24.75vw, 470px);
+  }
+}
+@media (min-width: 1500px) {
+  :root:has(.proposal-layout) {
+    --shell-width: min(96.4%, 1840px);
+    --rail: min(17vw, 326px);
+    --header-offset: 10px;
+    --gutter: clamp(17px, 1.25vw, 22px);
+    --radius: 14px;
+  }
+  .approved-layout:has(.proposal-layout) .approved-sidebar {
+    gap: 11px;
+  }
+  .approved-layout:has(.proposal-layout) .navitem {
+    min-height: 33px;
+    padding-block: 3px;
+  }
+  .approved-layout:has(.proposal-layout) .side-group {
+    padding: 9px;
+  }
+  .approved-layout:has(.proposal-layout) .sidebar-card {
+    font-size: 17px;
+  }
+  .approved-layout:has(.proposal-layout)
+    :is(.summary-link, .delivery-items label) {
+    font-size: 1em;
+  }
+  .approved-topbar:has(+ .approved-layout .proposal-layout) .brand {
+    font-size: 27px;
+  }
+  .approved-topbar:has(+ .approved-layout .proposal-layout) .mark {
+    height: 42px;
+    width: 42px;
+  }
+  .approved-topbar:has(+ .approved-layout .proposal-layout)
+    :is(.role-toggle button, .project-title-button) {
+    font-size: 17px;
+  }
+}
+@media (max-height: 885px) and (min-width: 851px) {
+  .approved-layout .proposal-layout .proposal-main {
+    gap: 10px;
+  }
+  .proposal-layout .proposal-progress {
+    padding-block: 6px;
+  }
+  .approved-layout .proposal-layout .proposal-card {
+    padding-block: 8px;
+    gap: 2px;
+  }
+  .scope-description {
+    margin-bottom: 3px;
+  }
+  .metric-strip {
+    padding-block: 8px;
+  }
+  .sharing-notice {
+    margin-top: 3px;
+    padding-block: 6px;
+  }
+}
+@media (max-width: 650px) {
+  .proposal-layout .proposal-progress {
+    grid-template-columns: 1fr;
+  }
+  .proposal-layout .proposal-next {
+    border: none;
+  }
+  .proposal-layout .proposal-steps {
+    padding: 0;
+  }
+  .estimate-summary {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .estimate-summary > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .estimate-summary > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+  }
+  .estimate-summary small {
+    width: 100%;
+    text-align: right;
+  }
+}

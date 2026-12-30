@@ -1,3 +1,12 @@
+import { toggleDeveloperDelivery } from "@/features/proposal/proposal-model";
+import {
+  removeSelection,
+  allPages,
+  addPage,
+  switchPage,
+} from "@/features/editor/studio-model";
+import { newProposal } from "@/features/proposal/proposal-model";
+import { createBrief } from "./project";
 import { expect, test } from "vitest";
 import { createDefaultProject } from "@/features/brief/utils/project";
 import type { BriefProject } from "@/features/brief/types";
@@ -12,6 +21,7 @@ import {
 function readyProject(): BriefProject {
   return {
     ...createDefaultProject(),
+    pageScopeConfirmed: true,
     title: "Community event",
     raw: "Build a website with event registration.",
     requirements: [
@@ -207,4 +217,166 @@ test("handoff includes technical notes, canvas actions and history", () => {
   });
   for (const value of ["Validate submissions", "Register", "Scope approved"])
     expect(text).toContain(value);
+});
+
+test("approval requires page confirmation and deliverables independently of the visible page", () => {
+  const initial = readyProject();
+  const project = {
+    ...addPage(initial, "Details"),
+    approved: false,
+    reviewCheck: true,
+  };
+  expect(canApproveScope(project)).toBe(false);
+  const confirmed = { ...project, pageScopeConfirmed: true };
+  expect(canApproveScope({ ...confirmed, deliverablesCompleted: [] })).toBe(
+    false,
+  );
+  const approved = approveScope(confirmed);
+  expect(approved).toMatchObject({ approved: true, sentToDeveloper: true });
+  const revised = commitProjectChange(
+    { ...approved, proposal: { ...newProposal(), status: "accepted" } },
+    "Edit",
+    "Summary",
+    (p) => ({ ...p, title: "New name" }),
+  );
+  expect(revised).toMatchObject({
+    approved: false,
+    sentToDeveloper: false,
+    reviewCheck: false,
+    proposal: { status: "draft" },
+  });
+});
+
+test("multi-page snapshots retain inline edits, selection and page confirmation across undo and redo", () => {
+  const start = createBrief({
+    title: "Meetup",
+    request: "Build an event registration website",
+  });
+  const initial = { ...start, pageScopeConfirmed: true };
+  const edited = commitProjectChange(initial, "Edit", "Home", (p) => ({
+    ...p,
+    blocks: p.blocks.map((item) => ({ ...item, title: "Edited home" })),
+  }));
+  const second = switchPage(edited, allPages(edited)[1]!.id);
+  const added = commitProjectChange(second, "Page added", "More", (p) =>
+    addPage(p, "More"),
+  );
+  const restored = commitProjectChange(added, "Undo", "", (p) =>
+    restoreSnapshot(p, "undo"),
+  );
+  expect(restored.activePageId).toBe(second.activePageId);
+  expect(restored.selected).toBe(second.selected);
+  expect(restored.pageScopeConfirmed).toBe(true);
+  expect(allPages(restored)).toEqual(allPages(second));
+  const redo = commitProjectChange(restored, "Redo", "", (p) =>
+    restoreSnapshot(p, "redo"),
+  );
+  expect(redo.pageScopeConfirmed).toBe(false);
+  const md = buildBriefMarkdown({
+    ...redo,
+    proposal: { ...newProposal(), scope: "Launch scope", status: "shared" },
+  });
+  for (const text of [
+    "Edited home",
+    "Event details",
+    "Registration",
+    "More",
+    "Launch scope",
+  ])
+    expect(md).toContain(text);
+});
+
+test("requires explicit page confirmation even for recovered drafts", () => {
+  expect(
+    canApproveScope({ ...readyProject(), pageScopeConfirmed: undefined }),
+  ).toBe(false);
+});
+test("includes technical decisions in handoff and reopens approval on edits", () => {
+  const project = approveScope(readyProject());
+  expect(project.approved).toBe(true);
+  const technicalDetails = {
+    apis: "POST /entries",
+    dataModels: "Entry",
+    acceptanceCriteria: "Reject duplicate entries",
+  };
+  const next = commitProjectChange(
+    { ...project, planReviewed: true },
+    "Plan",
+    "Edited",
+    (current) => ({ ...current, technicalDetails }),
+  );
+  expect(next).toMatchObject({
+    approved: false,
+    planReviewed: false,
+    sentToDeveloper: false,
+  });
+  for (const value of Object.values(technicalDetails))
+    expect(buildBriefMarkdown(next)).toContain(value);
+});
+
+test("a real quote alone cannot confirm an AI interpretation", () => {
+  const original = readyProject();
+  const generated = createBrief(
+    { title: original.title, request: original.raw },
+    original.analysis,
+  );
+  const project = { ...original, requirements: generated.requirements };
+  expect(project.requirements[0]?.kind).toBe("pending");
+  expect(canApproveScope(project)).toBe(false);
+  const markdown = buildBriefMarkdown(project);
+  expect(markdown).toContain("None confirmed");
+  expect(markdown).toContain("Proposed requirements awaiting client review");
+  expect(
+    canApproveScope({
+      ...original,
+      requirements: original.requirements.map((r) => ({
+        ...r,
+        quote: "not in request",
+      })),
+    }),
+  ).toBe(false);
+});
+
+test("developer progress stays separate from client scope and drops removed items", () => {
+  const client = approveScope(readyProject());
+  const item = client.analysis!.deliverables[0]!;
+  expect(toggleDeveloperDelivery(client, item)).toBe(client);
+  const dev = { ...client, role: "developer" as const };
+  expect(toggleDeveloperDelivery(dev, "Other")).toBe(dev);
+  const done = toggleDeveloperDelivery(dev, item);
+  expect(done.developerCompleted).toEqual([item]);
+  expect(done.approved).toBe(true);
+  expect(done.revision).toBe(client.revision);
+  expect(done.deliverablesCompleted).toEqual(client.deliverablesCompleted);
+  expect(toggleDeveloperDelivery(done, item).developerCompleted).toEqual([]);
+  const changed = commitProjectChange(done, "Removed", item, (p) => ({
+    ...p,
+    analysis: { ...p.analysis!, deliverables: [] },
+  }));
+  expect(changed.developerCompleted).toEqual([]);
+  expect(changed.approved).toBe(false);
+});
+
+test("includes custom canvas labels in the exported design", () => {
+  const project = readyProject();
+  project.blocks[0]!.labels = { brand: "Neighborhood fair" };
+  expect(buildBriefMarkdown(project)).toContain(
+    "Canvas label: Neighborhood fair",
+  );
+});
+
+test("removing a button keeps the section and supports undo, redo and export", () => {
+  const start = { ...readyProject(), selected: "block-1" };
+  const removed = commitProjectChange(start, "Delete", "", (p) =>
+    removeSelection(p, "button"),
+  );
+  expect(removed.blocks).toHaveLength(1);
+  expect(buildBriefMarkdown(removed)).not.toContain("[Register]");
+  expect(buildBriefMarkdown(removed)).toContain("Community event — Welcome");
+  const undo = restoreSnapshot(removed, "undo");
+  expect(buildBriefMarkdown(undo)).toContain("[Register]");
+  expect(restoreSnapshot(undo, "redo").blocks).toEqual(removed.blocks);
+  expect(removeSelection(start, "block").blocks).toHaveLength(0);
+  const developer = { ...start, role: "developer" as const };
+  expect(removeSelection(developer, "block")).toBe(developer);
 });

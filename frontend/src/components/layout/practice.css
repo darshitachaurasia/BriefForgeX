@@ -1,0 +1,166 @@
+#practice {
+  position: relative;
+  z-index: 1;
+  max-width: none;
+  margin: 0;
+  outline: 2px solid #f6a47c;
+  outline-offset: 4px;
+  overflow: visible;
+  border-radius: 9px;
+}
+.movable {
+  position: relative;
+  transition: box-shadow 0.16s;
+  isolation: isolate;
+}
+.movable.banner:after {
+  pointer-events: none;
+}
+.movable .grip {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border: 1px solid #e8b39a;
+  border-radius: 7px;
+  color: #a53e14;
+  background: #fff7f1;
+  font:
+    460 13px StudioRoboto,
+    Arial;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  z-index: 3;
+  box-shadow: 0 2px 7px #35140312;
+}
+.grip svg {
+  width: 14px;
+  height: 18px;
+}
+.movable.pad > .row:first-child {
+  padding-right: 83px;
+}
+.movable.pad > .row:first-child small {
+  display: none;
+}
+.movable.lift {
+  z-index: 4;
+  box-shadow: 0 10px 30px #21180744;
+  outline: 2px solid #cf5521;
+  border-radius: 8px;
+  opacity: 0.97;
+  pointer-events: auto;
+}
+.lift .grip {
+  cursor: grabbing;
+  background: #ab4015;
+  color: white;
+}
+.movable.over-top:before,
+.movable.over-bottom:before {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  background: #ff8850;
+  left: 0;
+  right: 0;
+  height: 5px;
+  top: 0;
+  border-radius: 4px;
+}
+.movable.over-bottom:before {
+  top: auto;
+  bottom: 0;
+}
+#finger {
+  position: absolute;
+  top: 30px;
+  right: 19px;
+  width: 24px;
+  height: 28px;
+  z-index: 7;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #0004);
+}
+#practice .movable:first-of-type {
+  border-radius: 0;
+}
+#practice .movable:last-child {
+  border-radius: 0 0 9px 9px;
+}
+#practice .banner {
+  border-radius: 0;
+}
+#practice .tool {
+  border-radius: 9px 9px 0 0;
+}
+#practice.compact .tool {
+  display: none;
+}
+#practice.compact .banner {
+  padding: 14px 16px 16px;
+}
+#practice.compact .banner h3 {
+  font-size: 21px;
+  max-width: 85%;
+  margin: 10px 0 4px;
+}
+#practice.compact .banner p {
+  display: none;
+}
+#practice.compact .banner .cta {
+  padding: 5px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+#practice.compact .pad {
+  padding: 15px;
+}
+#practice.compact .event {
+  padding: 8px;
+  min-width: 0;
+}
+#practice.compact .event b {
+  font-size: 12px;
+}
+#practice.compact .event small {
+  font-size: 11px;
+}
+#practice.compact .event:last-child {
+  display: none;
+}
+#practice.compact .grip {
+  top: 8px;
+  right: 8px;
+}
+#practice.compact .pad > .row:first-child b {
+  font-size: 14px;
+}
+#practice.compact .pad > .row {
+  gap: 6px;
+}
+#practice.compact .pad .space {
+  margin-top: 10px;
+}
+#practice {
+  box-shadow: 0 10px 40px #0002;
+}
+:host {
+  position: absolute;
+  background: transparent;
+  display: block;
+  z-index: 1;
+}
+#practice {
+  width: 100%;
+  overflow: visible;
+}
+#practice .grip:focus-visible {
+  outline: 3px solid #ef884b;
+  outline-offset: 2px;
+}

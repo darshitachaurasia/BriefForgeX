@@ -1,0 +1,239 @@
+html:has(.tour[open]) {
+  overflow: hidden;
+}
+dialog.tour {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: #f4f3ef;
+  color: #242422;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color-scheme: light;
+}
+.tour-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.tour-beam {
+  position: absolute;
+  border-radius: 12px;
+  border: 2px solid #ee9568;
+  box-shadow: 0 0 0 100vmax #17181488;
+  pointer-events: none;
+}
+.tour-coach {
+  position: absolute;
+  width: min(356px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 12px 45px #18161033;
+  padding: 20px 21px;
+  font:
+    400 14.5px/1.5 StudioRoboto,
+    Arial,
+    sans-serif;
+}
+.tour-coach #tour-title {
+  font:
+    440 21px/1.24 StudioRoboto,
+    Arial,
+    sans-serif;
+  margin: 13px 0 7px;
+  letter-spacing: -0.36px;
+  color: #242422;
+}
+.tour-coach #tour-body {
+  font: inherit;
+  color: #50504a;
+  margin: 0;
+}
+.tour-coach div,
+.tour-coach button,
+.tour-coach span,
+.take-tour {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tour-coach div {
+  justify-content: space-between;
+}
+.tour-coach .tour-track {
+  gap: 4px;
+  margin: 18px 0;
+}
+.tour-track i {
+  height: 3px;
+  background: #ebe9e4;
+  flex: 1;
+  border-radius: 4px;
+}
+.tour-track i.hit {
+  background: #ab4015;
+}
+.tour-coach span {
+  font-size: 13.5px;
+  color: #ab4015;
+  gap: 7px;
+}
+.tour-coach button,
+.take-tour {
+  font:
+    450 14px/20px StudioRoboto,
+    Arial,
+    sans-serif;
+  border: none;
+  background: transparent;
+  color: #696963;
+  padding: 4px;
+  cursor: pointer;
+}
+.tour-coach button.forward {
+  background: #ab4015;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 8px;
+  gap: 8px;
+}
+.tour-coach button:focus-visible {
+  outline: 2px solid #dc7242;
+  outline-offset: 2px;
+}
+.take-tour {
+  color: var(--accent-text);
+  gap: 6px;
+  white-space: nowrap;
+}
+@media (max-width: 1150px) {
+  .take-tour span {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .tour-coach {
+    padding: 16px;
+  }
+  .tour-coach .tour-track {
+    margin: 13px 0;
+  }
+  .tour-coach #tour-title {
+    margin-top: 9px;
+  }
+}
+
+.tour-practice-overlay {
+  position: absolute;
+  inset: 0;
+  background: #17181488;
+  overflow: auto;
+}
+.tour.coaching .tour-coach {
+  z-index: 2;
+  box-shadow: 0 10px 34px #15141030;
+}
+.tour.coaching .tour-beam {
+  display: none;
+}
+.tour.coaching #tour-body {
+  min-height: 65px;
+}
+.tour-coach .demo-actions {
+  margin-top: 13px;
+}
+.tour-coach .demo-actions button {
+  font-size: 13px;
+  color: #ab4015;
+  gap: 5px;
+}
+.tour-coach .demo-actions button:disabled {
+  color: #8a8985;
+  cursor: default;
+  opacity: 0.65;
+}
+.tour-coach .demo-actions button:hover {
+  background: #fff4eb;
+}
+@media (max-height: 640px) {
+  .tour.coaching .tour-coach {
+    padding: 12px;
+  }
+  .tour.coaching .tour-track {
+    margin: 7px 0;
+  }
+  .tour.coaching #tour-body {
+    min-height: 0;
+  }
+}
+.tour-coach:has(.element-practice) {
+  width: min(390px, calc(100% - 24px));
+}
+.tour-coach .element-practice {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f6f5f2;
+  border-radius: 12px;
+  font:
+    400 14px/1.4 StudioRoboto,
+    Arial,
+    sans-serif;
+}
+.tour-coach .element-practice p {
+  margin: 0 0 10px;
+  color: #77300f;
+}
+.tour-coach .element-practice div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tour-coach .element-practice article {
+  border: 1px dashed #c8c5be;
+  border-radius: 7px;
+  margin: 10px 0;
+  padding: 12px;
+  background: white;
+  color: #575751;
+}
+.tour-coach .element-practice .inserted {
+  border: 1px solid #bc5223;
+  color: #14372c;
+}
+.tour-coach .element-practice strong {
+  font-size: 18px;
+  font-weight: 500;
+}
+.tour-coach .element-practice .exercise-target {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid #b44b1d;
+  background: #fff4ec;
+  color: #93360f;
+  gap: 5px;
+  font-size: 13px;
+}
+.tour-coach .element-practice button:disabled {
+  border-color: #dad8d1;
+  background: white;
+  color: #494844;
+  cursor: default;
+}
+.tour-coach .element-practice button[aria-pressed="true"] {
+  background: #a43c12;
+  color: white;
+}
+.tour-coach .element-practice > button + div {
+  margin-top: 8px;
+}
+.tour-coach .element-practice span {
+  color: #494844;
+  font-size: 13px;
+}

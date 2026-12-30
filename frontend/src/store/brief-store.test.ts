@@ -7,9 +7,9 @@ import { useBriefStore } from "./brief-store";
 
 beforeEach(() => {
   useBriefStore.setState({
-    others: [],
-    intakeDraft: { title: "", request: "" },
     project: createDefaultProject(),
+    archivedProjects: [],
+    intakeDraft: { title: "", request: "" },
     hydrated: false,
     syncStatus: "idle",
   });
@@ -34,6 +34,50 @@ test("can mark and recover a local draft status", () => {
   expect(useBriefStore.getState().syncStatus).toBe("recovered");
 });
 
+test("creating another project retains the first and its edits", () => {
+  const store = useBriefStore.getState();
+  store.startProject({
+    ...createDefaultProject(),
+    title: "First project",
+    raw: "Build a website",
+  });
+  const firstId = useBriefStore.getState().project.localId!;
+  store.updateProject((project) => ({
+    ...project,
+    revision: 4,
+    selected: "edited",
+  }));
+  store.startProject({
+    ...createDefaultProject(),
+    title: "Second project",
+    raw: "Build a dashboard",
+  });
+  const secondId = useBriefStore.getState().project.localId!;
+  expect(firstId).not.toBe(secondId);
+  expect(useBriefStore.getState().archivedProjects).toHaveLength(1);
+  store.openProject(firstId);
+  expect(useBriefStore.getState().project).toMatchObject({
+    title: "First project",
+    localId: firstId,
+    revision: 4,
+    selected: "edited",
+  });
+  store.openProject(secondId);
+  expect(useBriefStore.getState().project.title).toBe("Second project");
+  expect(useBriefStore.getState().archivedProjects).toHaveLength(1);
+});
+
+test("restores an older single draft without losing content", () => {
+  const stored = {
+    ...createDefaultProject(),
+    title: "Existing",
+    raw: "Original brief",
+  };
+  useBriefStore.getState().restoreWorkspace(stored, []);
+  expect(useBriefStore.getState().project).toMatchObject(stored);
+  expect(useBriefStore.getState().project.localId).toBeTruthy();
+  expect(useBriefStore.getState().archivedProjects).toEqual([]);
+});
 test("guest projects keep their own revision and approval when switching roles", () => {
   const store = useBriefStore.getState();
   const request = "Create a book catalog";
@@ -53,7 +97,7 @@ test("guest projects keep their own revision and approval when switching roles",
     approved: false,
     manual: true,
   });
-  store.openProject(0);
+  store.openProject(useBriefStore.getState().archivedProjects[0]!.localId!);
   expect(useBriefStore.getState().project).toMatchObject({
     title: "Books",
     revision: 4,
@@ -61,5 +105,5 @@ test("guest projects keep their own revision and approval when switching roles",
     role: "developer",
     theme: "dark",
   });
-  expect(useBriefStore.getState().others[0]?.title).toBe("Search");
+  expect(useBriefStore.getState().archivedProjects[0]?.title).toBe("Search");
 });

@@ -1,20 +1,52 @@
-import { useState } from "react";
+import { AnalysisNotes } from "./AnalysisNotes";
+import { Quote, ScanText } from "lucide-react";
+import { PagedList } from "./PagedList";
+import { suggestedTopics } from "../utils/clarifications";
+import type { BriefScreenProps } from "../hooks/use-brief-project";
+import { ArrowRight, MessageCircle, CheckCircle2 } from "lucide-react";
 import {
+  Panel,
   Button,
   Field,
   PageHeading,
   Pill,
 } from "@/components/common/BriefPrimitives";
-import type { BriefScreenProps } from "../hooks/use-brief-project";
+import { newId } from "@/features/editor/studio-model";
+import { useState } from "react";
 export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
   const { project } = controller;
+  const [technicalQuestion, setTechnicalQuestion] = useState("");
+  const developer = project.role === "developer";
+  const topics = suggestedTopics(project);
+  function askQuestion(name: string, topic?: string) {
+    const question = name.trim();
+    if ((!topic && project.role !== "developer") || !question) return;
+    controller.commitProject(
+      topic ? "Clarification added" : "Technical question raised",
+      question,
+      (current) => ({
+        ...current,
+        questions: [
+          ...current.questions,
+          {
+            id: newId(),
+            name: question,
+            source: topic ? "Not specified in request" : "Developer question",
+            answer: "",
+            example: "",
+            why: topic ?? "Technical clarification",
+          },
+        ],
+      }),
+    );
+    if (!topic) setTechnicalQuestion("");
+  }
   const [answers, setAnswers] = useState(
     () =>
       Object.fromEntries(
         project.questions.map((question) => [question.id, question.answer]),
       ) as Record<string, string>,
   );
-  const [newQuestion, setNewQuestion] = useState("");
   const open = project.questions.filter(
     (question) => !question.answer.trim(),
   ).length;
@@ -49,117 +81,141 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
     );
     controller.showToast("Answer saved to local brief");
   }
-  function addQuestion() {
-    const text = newQuestion.trim();
-    if (!text) {
-      controller.showToast("Enter a clarification question first.");
-      return;
-    }
-    const id = `q-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
-    controller.commitProject("Clarification added", text, (current) => ({
-      ...current,
-      questions: [
-        ...current.questions,
-        {
-          id,
-          name: text,
-          source: "Missing from request",
-          answer: "",
-          example: "",
-          why: "Added by the developer for client clarification.",
-        },
-      ],
-    }));
-    setAnswers((current) => ({ ...current, [id]: "" }));
-    setNewQuestion("");
-    controller.showToast("Clarification added");
-  }
   return (
     <>
       <PageHeading
-        label="Clarifications"
-        title="Resolve the missing details"
-        description="Answer each question in plain language. Saved responses become part of your local brief."
+        label={project.title}
+        title={developer ? "Questions for the client" : "Client questions"}
+        description=""
+        badge={<Pill kind={open ? "open" : "done"}>{open} open</Pill>}
         actions={
-          <>
+          developer ? (
             <Button
               primary
-              onClick={() =>
-                navigate(project.role === "client" ? "studio" : "technical")
-              }
+              onClick={() => document.getElementById("ask-client")?.focus()}
             >
-              {project.role === "client"
-                ? "Continue to design"
-                : "Technical plan"}
+              + Ask a question
             </Button>
-          </>
+          ) : (
+            <Button onClick={() => navigate("brief")}>← Back to brief</Button>
+          )
         }
       />
       <div className="overview-grid">
         <div className="stack">
-          {!project.questions.length && (
-            <div className="card empty">
-              <h2>No clarification questions yet</h2>
-              <p className="small muted">
-                Questions identified by analysis will appear here. Developers
-                can add follow-up questions.
-              </p>
-            </div>
-          )}
-          {project.questions.map((question, index) => (
-            <article className="q-card stack" key={question.id}>
-              <div className="row between">
-                <span className="eyebrow muted">Question {index + 1}</span>
-                <Pill kind={question.answer ? "done" : "open"}>
-                  {question.answer ? "Answered" : "Open"}
-                </Pill>
-              </div>
-              <h2>{question.name}</h2>
-              <div className="small muted">
-                Source:{" "}
-                {question.source === "Not specified in request" ||
-                question.source === "Missing from request"
-                  ? question.source
-                  : `“${question.source}”`}
-                {" · "}
-                {question.why}
-              </div>
-              <Field label="Client answer">
+          {developer && (
+            <Panel icon={MessageCircle} title="Ask the client">
+              <Field label="Raise a technical question">
                 <textarea
+                  id="ask-client"
+                  value={technicalQuestion}
+                  onChange={(e) => setTechnicalQuestion(e.target.value)}
+                  maxLength={1000}
                   rows={2}
-                  value={answers[question.id] ?? question.answer}
-                  readOnly={project.role !== "client"}
-                  placeholder={question.example || "Enter your answer"}
-                  onChange={(event) =>
-                    setAnswers((current) => ({
-                      ...current,
-                      [question.id]: event.target.value,
-                    }))
-                  }
                 />
               </Field>
-              <div className="row between">
-                <span className="small muted">
-                  {question.answer
-                    ? "Saved to the revision"
-                    : "Waiting for a response"}
-                </span>
-                {project.role === "client" ? (
-                  <Button small primary onClick={() => saveAnswer(question.id)}>
-                    Save answer
-                  </Button>
-                ) : (
-                  <Button small onClick={() => controller.setRole("client")}>
-                    Switch to client
-                  </Button>
-                )}
-              </div>
-            </article>
-          ))}
+              <Button
+                primary
+                disabled={!technicalQuestion.trim()}
+                onClick={() => askQuestion(technicalQuestion)}
+              >
+                Ask client
+              </Button>
+            </Panel>
+          )}
+          {project.questions.length === 0 && (
+            <div className="panel empty-projects">
+              <span className="empty-icon">
+                <CheckCircle2 size={32} />
+              </span>
+              <h2>No open questions</h2>
+              <p className="muted">
+                {developer
+                  ? "Review the client design or raise a technical question above."
+                  : "Review the design and confirm the scope when you're ready."}
+              </p>
+              <Button primary onClick={() => navigate("studio")}>
+                View design <ArrowRight size={17} />
+              </Button>
+            </div>
+          )}
+          <PagedList
+            items={project.questions}
+            size={3}
+            label="Client questions"
+          >
+            {(items) =>
+              items.map((question) => (
+                <Panel
+                  key={question.id}
+                  icon={MessageCircle}
+                  title={question.name}
+                  status={
+                    <Pill kind={question.answer ? "done" : "open"}>
+                      {question.answer ? "Answered" : "Open"}
+                    </Pill>
+                  }
+                >
+                  <div className="small muted">
+                    Source:{" "}
+                    {question.source === "Not specified in request" ||
+                    question.source === "Missing from request" ||
+                    question.source === "Developer question"
+                      ? question.source
+                      : `“${question.source}”`}
+                    {" · "}
+                    {question.why}
+                  </div>
+                  {developer ? (
+                    <div className="scope-entry">
+                      <strong>
+                        {question.answer
+                          ? "Client response"
+                          : "Awaiting client response"}
+                      </strong>
+                      {question.answer && <p>{question.answer}</p>}
+                    </div>
+                  ) : (
+                    <>
+                      <Field label="Client answer">
+                        <textarea
+                          rows={2}
+                          value={answers[question.id] ?? ""}
+                          placeholder={question.example || "Enter your answer"}
+                          onChange={(event) =>
+                            setAnswers((current) => ({
+                              ...current,
+                              [question.id]: event.target.value,
+                            }))
+                          }
+                        />
+                      </Field>
+                      <div className="row between wrap">
+                        <span className="small muted">
+                          {question.answer
+                            ? "Saved to the revision"
+                            : "Waiting for a response"}
+                        </span>
+                        <Button
+                          small
+                          primary
+                          onClick={() => saveAnswer(question.id)}
+                        >
+                          Save answer
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </Panel>
+              ))
+            }
+          </PagedList>
         </div>
         <aside className="stack">
-          <div className="card stack">
-            <h2>Clarification progress</h2>
+          <Panel title="Original request" icon={Quote}>
+            <p>{project.raw}</p>
+          </Panel>
+          <Panel title="Clarification progress" icon={CheckCircle2}>
             <div className="row between">
               <strong>
                 {done} of {project.questions.length}
@@ -169,20 +225,31 @@ export function BriefQuestions({ controller, navigate }: BriefScreenProps) {
             <div className="progress">
               <i style={{ width: `${percent}%` }} />
             </div>
-          </div>
-          {project.role === "developer" && (
-            <div className="card stack">
-              <h2>Add a client clarification</h2>
-              <Field label="Question">
-                <textarea
-                  rows={3}
-                  value={newQuestion}
-                  onChange={(event) => setNewQuestion(event.target.value)}
-                  placeholder="Ask a specific question that blocks implementation."
-                />
-              </Field>
-              <Button onClick={addQuestion}>Add question</Button>
-            </div>
+          </Panel>
+          {project.analysis &&
+            project.analysis.ambiguousStatements.length +
+              project.analysis.missingDecisions.length +
+              project.analysis.inferredInformation.length >
+              0 && (
+              <Panel title="Request analysis" icon={ScanText}>
+                <AnalysisNotes controller={controller} />
+              </Panel>
+            )}
+          {topics.length > 0 && (
+            <Panel title="Other decisions to consider" icon={MessageCircle}>
+              <p className="small muted">Choose a topic to add a question.</p>
+              <div className="row wrap">
+                {topics.map(([topic, , prompt]) => (
+                  <Button
+                    key={topic}
+                    small
+                    onClick={() => askQuestion(prompt, topic)}
+                  >
+                    {topic}
+                  </Button>
+                ))}
+              </div>
+            </Panel>
           )}
         </aside>
       </div>

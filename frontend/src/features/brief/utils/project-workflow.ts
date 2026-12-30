@@ -1,7 +1,16 @@
+import { technicalSections } from "./technical-details";
+import { allPages } from "@/features/editor/studio-model";
 import type { BriefProject, DesignSnapshot } from "@/features/brief/types";
 
-function snapshot({ blocks, selected }: BriefProject) {
-  return JSON.stringify({ blocks, selected });
+function snapshot(project: BriefProject) {
+  const { blocks, selected, activePageId, pageScopeConfirmed } = project;
+  return JSON.stringify({
+    blocks,
+    selected,
+    activePageId,
+    pageScopeConfirmed,
+    designPages: allPages(project),
+  });
 }
 export function restoreSnapshot(
   current: BriefProject,
@@ -11,11 +20,15 @@ export function restoreSnapshot(
   const source = undo ? current.designUndo : current.designRedo;
   const last = source.at(-1);
   if (!last) return current;
-  const { blocks, selected } = JSON.parse(last) as DesignSnapshot;
+  const { blocks, selected, activePageId, pageScopeConfirmed, designPages } =
+    JSON.parse(last) as DesignSnapshot;
   return {
     ...current,
     blocks,
     selected,
+    activePageId,
+    pageScopeConfirmed,
+    designPages,
     designUndo: undo
       ? source.slice(0, -1)
       : [...current.designUndo, snapshot(current)],
@@ -36,7 +49,14 @@ export function commitProjectChange(
   if (next === current) return current;
   return {
     ...next,
-    ...(next.blocks !== current.blocks && next.designUndo === current.designUndo
+    developerCompleted:
+      next.developerCompleted?.filter((item) =>
+        next.analysis?.deliverables.includes(item),
+      ) ?? [],
+    ...((next.blocks !== current.blocks ||
+      next.designPages !== current.designPages ||
+      next.pageScopeConfirmed !== current.pageScopeConfirmed) &&
+    next.designUndo === current.designUndo
       ? {
           designUndo: [...current.designUndo, snapshot(current)].slice(-25),
           designRedo: [],
@@ -44,6 +64,8 @@ export function commitProjectChange(
       : {}),
     revision: current.revision + 1,
     approved: false,
+    sentToDeveloper: false,
+    proposal: next.proposal ? { ...next.proposal, status: "draft" } : undefined,
     reviewCheck: false,
     planReviewed: false,
     history: [
@@ -77,7 +99,14 @@ export function canApproveScope(project: BriefProject): boolean {
     project.title.trim().length > 0 &&
     !project.approved &&
     project.reviewCheck &&
-    project.blocks.length > 0 &&
+    project.pageScopeConfirmed === true &&
+    allPages(project).some((page) => page.blocks.length > 0) &&
+    project.requirements.every(
+      (item) =>
+        item.kind === "confirmed" &&
+        !!item.quote.trim() &&
+        project.raw.includes(item.quote),
+    ) &&
     allQuestionsAnswered &&
     allDeliverablesComplete
   );
@@ -91,6 +120,7 @@ export function approveScope(
   return {
     ...project,
     approved: true,
+    sentToDeveloper: true,
     history: [
       {
         revision: project.revision,
@@ -105,6 +135,12 @@ export function approveScope(
 
 export function buildBriefMarkdown(project: BriefProject): string {
   const analysis = project.analysis;
+  const confirmed = project.requirements.filter(
+    (item) => item.kind === "confirmed",
+  );
+  const pending = project.requirements.filter(
+    (item) => item.kind === "pending",
+  );
   const lines = [
     `# ${project.title || "Untitled project"}`,
     "",
@@ -117,12 +153,19 @@ export function buildBriefMarkdown(project: BriefProject): string {
     analysis?.summary || "No AI-generated summary yet.",
     "",
     "## Confirmed requirements",
-    ...(project.requirements.length
-      ? project.requirements.map(
-          (item) => `- ${item.name} (source: "${item.quote}")`,
-        )
+    ...(confirmed.length
+      ? confirmed.map((item) => `- ${item.name} (source: "${item.quote}")`)
       : ["- None confirmed"]),
     "",
+    ...(pending.length
+      ? [
+          "## Proposed requirements awaiting client review",
+          ...pending.map(
+            (item) => "- " + item.name + ' (source: "' + item.quote + '")',
+          ),
+          "",
+        ]
+      : []),
     "## Ambiguous statements",
     ...(analysis?.ambiguousStatements.length
       ? analysis.ambiguousStatements.map(
@@ -146,6 +189,13 @@ export function buildBriefMarkdown(project: BriefProject): string {
         )
       : ["- None identified"]),
     "",
+    ...(project.developerCompleted?.length
+      ? [
+          "## Developer progress",
+          ...project.developerCompleted.map((item) => "- Delivered: " + item),
+          "",
+        ]
+      : []),
     "## Inferred information",
     ...(analysis?.inferredInformation.length
       ? analysis.inferredInformation.map(
@@ -157,20 +207,40 @@ export function buildBriefMarkdown(project: BriefProject): string {
     ...(project.questions.length
       ? project.questions.map(
           (item) =>
-            `- ${item.name} — ${item.answer || "Unanswered"}${item.source && item.source !== "Missing from request" ? ` (source: "${item.source}")` : ""}`,
+            `- ${item.name} — ${item.answer || "Unanswered"}${item.source && project.raw.includes(item.source) && !["Developer question", "Not specified in request", "Missing from request"].includes(item.source) ? ` (source: "${item.source}")` : ""}`,
         )
       : ["- None"]),
     "",
     "## Visual design",
-    ...(project.blocks.length
-      ? project.blocks.map(
-          (block) =>
-            `- ${block.type}: ${block.title}${block.body ? ` — ${block.body}` : ""}${block.button ? ` [${block.button}]` : ""}`,
-        )
-      : ["- No canvas sections"]),
+    ...allPages(project).flatMap((page) => [
+      `### ${page.name} (${project.pageScopeConfirmed ? "page scope confirmed" : "proposed page"})`,
+      ...page.blocks.flatMap((block) => {
+        const removed = new Set<string>(block.removedElements);
+        const title = removed.has("title") ? "" : block.title;
+        const body = removed.has("body")
+          ? ""
+          : block.type === "Features"
+            ? block.body
+                .split(" · ")
+                .filter((_, i) => !removed.has(`card-${i}`))
+                .join(" · ")
+            : block.body;
+        const button = removed.has("button") ? "" : block.button;
+        return [
+          `- ${block.type}: ${title}${body ? ` — ${body}` : ""}${button ? ` [${button}]` : ""}`,
+          ...Object.entries(block.labels ?? {})
+            .filter(([key]) => !removed.has(key))
+            .map(([, value]) => "  - Canvas label: " + value),
+        ];
+      }),
+    ]),
     "",
     "## Technical plan",
     project.technicalPlan || "No implementation notes yet.",
+    ...technicalSections(project).flatMap(({ label, text }) => [
+      "### " + label,
+      text.trim() || "Not specified",
+    ]),
     project.planReviewed ? "Developer reviewed" : "Developer review pending",
     "",
     "## Revision history",
@@ -178,5 +248,24 @@ export function buildBriefMarkdown(project: BriefProject): string {
       (entry) => `- ${entry.time} · ${entry.label} — ${entry.detail}`,
     ),
   ];
+  if (project.proposal) {
+    const p = project.proposal;
+    lines.push(
+      "",
+      `## Project proposal (${p.status})`,
+      p.scope,
+      `Cost: ${p.cost || "Not set"} INR; Delivery: ${p.days || "Not set"} days; Advance: ${p.advance || "Not set"}%`,
+      `Stack: ${p.stack}`,
+      ...p.milestones.map((m) => `- ${m.name}: ${m.days} days`),
+      `Risks: ${p.risks}`,
+      `Terms: ${p.terms}`,
+    );
+  }
+  if (project.links?.source || project.links?.demo) {
+    lines.push("", "## Project links");
+    if (project.links.source)
+      lines.push("- Source repository: " + project.links.source);
+    if (project.links.demo) lines.push("- Live project: " + project.links.demo);
+  }
   return lines.join("\n");
 }

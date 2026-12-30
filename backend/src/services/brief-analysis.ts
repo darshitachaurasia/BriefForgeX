@@ -1,3 +1,4 @@
+import { hasExactEvidence } from "@bfx/shared";
 import type { BriefAnalysis, BriefAnalyzeRequest } from "@bfx/shared";
 import { RequestError } from "../errors/request-error.js";
 import type { BriefProvider } from "../integrations/nvidia-nim.js";
@@ -14,13 +15,6 @@ export class BriefAnalysisService {
       input.request,
       signal,
     );
-    if (result.originalRequest !== input.request) {
-      throw new RequestError(
-        502,
-        "AI_INVALID_SOURCE",
-        "AI output changed the original request",
-      );
-    }
     if (result.projectTitle !== input.title) {
       throw new RequestError(
         502,
@@ -29,18 +23,11 @@ export class BriefAnalysisService {
       );
     }
 
-    const quoteGroups = [
-      ...result.confirmedRequirements.map((item) => item.quote),
-      ...result.ambiguousStatements.map((item) => item.quote),
-      ...result.clarificationQuestions
-        .map((item) => item.sourceQuote)
-        .filter((quote): quote is string => quote !== null),
-    ];
-    if (quoteGroups.some((quote) => !input.request.includes(quote))) {
+    if (!hasExactEvidence(result, input.request)) {
       throw new RequestError(
         502,
         "AI_INVALID_SOURCE",
-        "AI output contained a source quote not present in the original request",
+        "AI output changed the request or contained an unverifiable quote",
       );
     }
     return result;

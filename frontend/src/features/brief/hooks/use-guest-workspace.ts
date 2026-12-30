@@ -9,6 +9,7 @@ import {
 import { canApproveScope } from "@/features/brief/utils/project-workflow";
 
 interface Workspace {
+  integrated?: boolean;
   project: BriefProject;
   others: BriefProject[];
   intakeDraft: IntakeDraft;
@@ -24,29 +25,55 @@ function recover(value: Partial<BriefProject>): BriefProject {
   ) {
     project.approved = false;
     project.reviewCheck = false;
+    project.sentToDeveloper = false;
+    if (project.proposal)
+      project.proposal = { ...project.proposal, status: "draft" };
   }
+  if (project.approved) project.sentToDeveloper = true;
   return project;
 }
 
 async function readWorkspace(): Promise<Workspace | null> {
   const saved = await loadDraft<Workspace>("guest-workspace");
-  if (saved)
-    return {
-      ...saved,
-      project: recover(saved.project),
-      others: saved.others.map(recover),
-    };
+  if (saved?.integrated) return saved;
   const [draft, intake] = await Promise.all([
-    loadDraft<BriefProject | { project: BriefProject }>("current-draft"),
+    loadDraft<
+      | BriefProject
+      | { project: BriefProject; archivedProjects?: BriefProject[] }
+    >("current-draft"),
     loadDraft<IntakeDraft>("intake-draft"),
   ]);
+  if (saved) {
+    // The two branches previously persisted independent workspaces under different keys.
+    const studio =
+      draft && "project" in draft && draft.archivedProjects
+        ? [draft.project, ...draft.archivedProjects]
+        : [];
+    const ids = new Set(
+      [saved.project, ...saved.others].map((item) => item.localId),
+    );
+    const extra = studio.filter(
+      (item) => item.localId && !ids.has(item.localId) && item.raw,
+    );
+    if (!saved.project.raw && extra.length) {
+      const [first, ...remaining] = extra;
+      if (first)
+        return {
+          ...saved,
+          project: first,
+          others: [...saved.others, ...remaining],
+        };
+    }
+    return { ...saved, others: [...saved.others, ...extra] };
+  }
   if (!draft && !intake) return null;
-  const project = recover(
-    draft && "project" in draft ? draft.project : (draft ?? {}),
-  );
+  const project =
+    draft && "project" in draft
+      ? draft.project
+      : (draft ?? createDefaultProject());
   return {
     project,
-    others: [],
+    others: draft && "project" in draft ? (draft.archivedProjects ?? []) : [],
     intakeDraft:
       intake ??
       (project.analysis
@@ -64,23 +91,35 @@ export function useGuestWorkspace() {
       try {
         const saved = await readWorkspace();
         if (!active) return;
+        if (saved)
+          useBriefStore
+            .getState()
+            .restoreWorkspace(
+              recover(saved.project),
+              saved.others.map(recover),
+            );
         useBriefStore.setState({
-          ...saved,
+          ...(saved ? { intakeDraft: saved.intakeDraft } : {}),
           hydrated: true,
           syncStatus: saved ? "recovered" : "idle",
         });
         unsubscribe = useBriefStore.subscribe(
-          ({ project, others, intakeDraft }, prev) => {
+          ({ project, archivedProjects: others, intakeDraft }, prev) => {
             if (
               project === prev.project &&
-              others === prev.others &&
+              others === prev.archivedProjects &&
               intakeDraft === prev.intakeDraft
             )
               return;
             const current = ++version;
             const status = useBriefStore.getState().setSyncStatus;
             status("saving");
-            void saveDraft("guest-workspace", { project, others, intakeDraft })
+            void saveDraft("guest-workspace", {
+              integrated: true,
+              project,
+              others,
+              intakeDraft,
+            })
               .then(() => {
                 if (active && current === version) status("saved");
               })

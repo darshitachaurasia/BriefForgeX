@@ -1,0 +1,42 @@
+.technology-picker {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.technology-picker form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.technology-picker small {
+  color: var(--muted);
+}
+.technology-options {
+  gap: 6px;
+}
+.technology-options button,
+.tech-chips button,
+.tech-chips span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.technology-options button {
+  padding: 5px 9px;
+  border: 1px dashed var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+}
+.tech-chips button {
+  padding: 4px;
+  background: transparent;
+  color: inherit;
+  border-radius: 5px;
+}
+.technology-options button:hover,
+.tech-chips button:hover {
+  color: #96370e;
+  background: #fff0e6;
+}

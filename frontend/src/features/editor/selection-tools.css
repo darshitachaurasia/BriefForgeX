@@ -1,0 +1,71 @@
+.selection-outline,
+.selection-ui .inline-tools {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+}
+.selection-outline {
+  border: 1.5px solid #2876db;
+}
+.selection-ui .inline-tools:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--panel, #fff);
+  color: var(--ink, #191815);
+  padding: 4px;
+  border: 1px solid var(--border, #ddd);
+  box-shadow: 0 3px 12px #19181520;
+  border-radius: 8px;
+  pointer-events: auto;
+}
+.selection-ui .style-format {
+  gap: 3px;
+}
+.selection-ui .inline-tools .btn {
+  min-height: 28px;
+  padding: 4px 7px;
+}
+.selection-ui .inline-tools select {
+  max-width: 94px;
+}
+.selection-outline button,
+.selection-move {
+  pointer-events: auto;
+  touch-action: none;
+  background: white;
+  border: 1.5px solid #2876db;
+  border-radius: 4px;
+  padding: 0;
+}
+.selection-outline button {
+  position: absolute;
+  transform: translate(50%, 50%);
+  width: 12px;
+  height: 12px;
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+.selection-outline .selection-width {
+  bottom: 50%;
+  cursor: ew-resize;
+}
+.selection-outline .selection-height {
+  right: 50%;
+  cursor: ns-resize;
+}
+.selection-move {
+  display: grid;
+  place-items: center;
+  min-height: 28px;
+  width: 23px;
+  cursor: grab;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+.selection-move:active {
+  cursor: grabbing;
+}

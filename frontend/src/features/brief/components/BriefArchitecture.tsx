@@ -1,90 +1,104 @@
-import { Button, PageHeading } from "@/components/common/BriefPrimitives";
+import { ArrowRight, Code2, UsersRound } from "lucide-react";
+import {
+  Button,
+  PageHeading,
+  Panel,
+} from "@/components/common/BriefPrimitives";
+import { hasProject } from "../workspace";
 import type { BriefScreenProps } from "../hooks/use-brief-project";
+import type { Role } from "../types";
+
 export function BriefArchitecture({ controller, navigate }: BriefScreenProps) {
-  const routeList = (routes: string[]) =>
-    routes.map((route) => (
-      <button
-        type="button"
-        className="path-button"
-        key={route}
-        onClick={() => navigate(route)}
-      >
-        <strong>{route}</strong>
-        <span className="mono muted">#{route}</span>
-      </button>
-    ));
+  const active = hasProject(controller.project);
+  function open(role: Role, route: string) {
+    controller.setRole(role);
+    navigate(route);
+  }
+  function routes(role: Role, links: [string, string][]) {
+    return (
+      <div className="path-list">
+        {links.map(([route, label]) => (
+          <button
+            key={route}
+            className="path-button"
+            onClick={() => open(role, route)}
+          >
+            {label}
+            <ArrowRight size={16} />
+          </button>
+        ))}
+      </div>
+    );
+  }
   return (
     <>
       <PageHeading
         label="Workspace guide"
         title="Studio guide"
-        description="Choose a screen to continue working on this device."
+        description={
+          active
+            ? "Choose a task for the current project."
+            : "Start a brief to unlock project tools."
+        }
         actions={
-          <Button primary onClick={() => navigate("intake")}>
-            Start a request
-          </Button>
+          <Button onClick={controller.toggleTheme}>Toggle light / dark</Button>
         }
       />
-      <div className="stack gap24">
-        <section className="panel">
-          <div className="panel-head">
-            <h2>Design system</h2>
-            <span className="small muted">Three base colours</span>
-          </div>
-          <div className="panel-body grid2">
-            <div className="stack">
-              <div className="swatches">
-                <div className="swatch cream">Cream #F3EFE5</div>
-                <div className="swatch navy">Navy #142139</div>
-                <div className="swatch red">Red #D51D2A</div>
-              </div>
-              <p className="small muted">
-                Cream and dark navy are the primary surfaces and text. Red is
-                reserved for missing details, selection or blocking actions.
-              </p>
-            </div>
-            <div className="stack">
-              <h1 style={{ fontSize: "2.2rem" }}>Editorial heading</h1>
-              <h3>Clear interface typography</h3>
-              <Button onClick={controller.toggleTheme}>
-                Toggle light / dark
-              </Button>
-            </div>
-          </div>
-        </section>
+      <div className="stack">
         <div className="grid2">
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Client screens</h2>
-            </div>
-            <div className="panel-body path-list">
-              {routeList([
-                "welcome",
-                "projects",
-                "intake",
-                "brief",
-                "questions",
-                "studio",
-                "review",
-              ])}
-            </div>
-          </section>
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Developer and shared screens</h2>
-            </div>
-            <div className="panel-body path-list">
-              {routeList([
-                "projects",
-                "requirements",
-                "technical",
-                "handoff",
-                "history",
-              ])}
-            </div>
-          </section>
+          <Panel title="Client Studio" icon={UsersRound}>
+            <Button primary onClick={() => open("client", "intake")}>
+              Start a request
+            </Button>
+            {routes("client", [
+              ["projects", "My projects"],
+              ...(active ? clientTasks : []),
+            ])}
+          </Panel>
+          <Panel title="Developer Studio" icon={Code2}>
+            <Button onClick={() => open("developer", "projects")}>
+              Incoming projects
+            </Button>
+            {routes("developer", [
+              ["technical", "Project proposal"],
+              ...(active ? developerTasks : []),
+            ])}
+          </Panel>
         </div>
+        <div className="row between wrap">
+          <Button small onClick={() => navigate("welcome")}>
+            Change workspace
+          </Button>
+          {active && (
+            <Button small onClick={() => navigate("history")}>
+              Revision history
+            </Button>
+          )}
+        </div>
+        <details className="card">
+          <summary>Design system</summary>
+          <div className="swatches">
+            <div className="swatch cream">Cream #F5F3EE</div>
+            <div className="swatch charcoal">Charcoal #191815</div>
+            <div className="swatch orange">Burnt orange #B94718</div>
+          </div>
+        </details>
       </div>
     </>
   );
 }
+const clientTasks: [string, string][] = [
+  ["brief", "Project brief"],
+  ["questions", "Client questions"],
+  ["scope", "Page scope"],
+  ["studio", "Design"],
+  ["review", "Review and export"],
+  ["technical", "Developer proposal"],
+];
+const developerTasks: [string, string][] = [
+  ["requirements", "Requirements"],
+  ["studio", "Client design"],
+  ["questions", "Technical questions"],
+  ["plan", "Technical plan"],
+  ["handoff", "Final handoff"],
+];

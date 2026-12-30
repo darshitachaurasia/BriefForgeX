@@ -59,6 +59,21 @@ export const BriefAnalysisSchema = z.object({
 
 export type BriefAnalysis = z.infer<typeof BriefAnalysisSchema>;
 
+export function hasExactEvidence(analysis: BriefAnalysis, request: string) {
+  return (
+    analysis.originalRequest === request &&
+    analysis.confirmedRequirements.every((item) =>
+      request.includes(item.quote),
+    ) &&
+    analysis.ambiguousStatements.every((item) =>
+      request.includes(item.quote),
+    ) &&
+    analysis.clarificationQuestions.every(
+      (item) => item.sourceQuote === null || request.includes(item.sourceQuote),
+    )
+  );
+}
+
 export const SharedRequirementSchema = z.object({
   id: z.string(),
   name: z.string().trim().min(1).max(500),

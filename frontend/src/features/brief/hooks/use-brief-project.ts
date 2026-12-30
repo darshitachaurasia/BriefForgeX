@@ -1,3 +1,5 @@
+import { allPages } from "@/features/editor/studio-model";
+import { hasProject } from "@/features/brief/workspace";
 import { useEffect, useState } from "react";
 import { createBrief } from "@/features/brief/utils/project";
 import type { BriefProject, CanvasBlock, Role } from "@/features/brief/types";
@@ -15,7 +17,10 @@ export function useBriefProject() {
   const project = useBriefStore((state) => state.project);
   const intakeDraft = useBriefStore((state) => state.intakeDraft);
   useGuestWorkspace();
+  const hydrated = useBriefStore((state) => state.hydrated);
+  const archived = useBriefStore((state) => state.archivedProjects);
   const [pending, setPending] = useState<AbortController>();
+  const [manualCopy, setManualCopy] = useState("");
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
   const setIntakeDraft = useBriefStore.getState().setIntakeDraft;
@@ -139,36 +144,6 @@ export function useBriefProject() {
     showToast(`${type} added`);
   }
 
-  function moveBlock(offset: number) {
-    const index = project.blocks.findIndex(
-      (block) => block.id === project.selected,
-    );
-    const target = project.blocks[index + offset];
-    if (index >= 0 && target) moveBlockTo(project.selected, target.id);
-  }
-
-  function moveBlockTo(id: string, targetId: string | null) {
-    const from = project.blocks.findIndex((block) => block.id === id);
-    const target = targetId
-      ? project.blocks.findIndex((block) => block.id === targetId)
-      : project.blocks.length;
-    if (
-      from < 0 ||
-      target < 0 ||
-      from === target ||
-      (targetId === null && from === project.blocks.length - 1)
-    )
-      return;
-
-    commitProject("Design reordered", "Moved a canvas section", (current) => {
-      const blocks = [...current.blocks];
-      const [moved] = blocks.splice(from, 1);
-      if (!moved) return current;
-      blocks.splice(target, 0, moved);
-      return { ...current, blocks, selected: id };
-    });
-  }
-
   function download(format: "md" | "json") {
     const data =
       format === "json"
@@ -181,17 +156,25 @@ export function useBriefProject() {
               analysis: project.analysis
                 ? {
                     ...project.analysis,
-                    confirmedRequirements: project.requirements.map(
-                      ({ id, name, quote }) => ({ id, name, quote }),
-                    ),
+                    confirmedRequirements: project.requirements
+                      .filter((item) => item.kind === "confirmed")
+                      .map(({ id, name, quote }) => ({ id, name, quote })),
                   }
                 : undefined,
               requirements: project.requirements,
               questions: project.questions,
               deliverablesCompleted: project.deliverablesCompleted,
+              developerCompleted: project.developerCompleted ?? [],
               blocks: project.blocks,
+              pages: allPages(project),
+              clientDetails: project.clientDetails,
+              activePageId: project.activePageId,
+              pageScopeConfirmed: project.pageScopeConfirmed,
+              proposal: project.proposal,
+              links: project.links,
               technicalReview: project.planReviewed,
               technicalPlan: project.technicalPlan,
+              technicalDetails: project.technicalDetails,
               history: project.history,
               origin: project.manual ? "manual" : "ai",
             },
@@ -212,17 +195,23 @@ export function useBriefProject() {
   }
 
   async function copyBriefMarkdown() {
+    // Read after canvas blur so the last inline edit is included.
+    const markdown = buildBriefMarkdown(useBriefStore.getState().project);
     try {
-      await navigator.clipboard.writeText(buildBriefMarkdown(project));
+      await navigator.clipboard.writeText(markdown);
       showToast("Complete brief copied as Markdown");
     } catch {
-      showToast("Clipboard is unavailable. Use Download Markdown instead.");
+      setManualCopy(markdown);
     }
   }
 
   return {
     project,
     intakeDraft,
+    hydrated,
+    projects: [project, ...archived].filter(hasProject),
+    openProject: useBriefStore.getState().openProject,
+    clearRequestError: () => setError(""),
     busy: Boolean(pending),
     cancelAnalysis: () => pending?.abort(),
     toast,
@@ -235,10 +224,11 @@ export function useBriefProject() {
     analyzeRequest,
     restoreDesign,
     addBlock,
-    moveBlock,
-    moveBlockTo,
+
     download,
     copyBriefMarkdown,
+    manualCopy,
+    closeManualCopy: () => setManualCopy(""),
     error,
   };
 }
