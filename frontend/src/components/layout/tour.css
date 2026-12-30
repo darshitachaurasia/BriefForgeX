@@ -174,3 +174,66 @@ dialog.tour {
     min-height: 0;
   }
 }
+.tour-coach:has(.element-practice) {
+  width: min(390px, calc(100% - 24px));
+}
+.tour-coach .element-practice {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f6f5f2;
+  border-radius: 12px;
+  font:
+    400 14px/1.4 StudioRoboto,
+    Arial,
+    sans-serif;
+}
+.tour-coach .element-practice p {
+  margin: 0 0 10px;
+  color: #77300f;
+}
+.tour-coach .element-practice div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tour-coach .element-practice article {
+  border: 1px dashed #c8c5be;
+  border-radius: 7px;
+  margin: 10px 0;
+  padding: 12px;
+  background: white;
+  color: #575751;
+}
+.tour-coach .element-practice .inserted {
+  border: 1px solid #bc5223;
+  color: #14372c;
+}
+.tour-coach .element-practice strong {
+  font-size: 18px;
+  font-weight: 500;
+}
+.tour-coach .element-practice .exercise-target {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid #b44b1d;
+  background: #fff4ec;
+  color: #93360f;
+  gap: 5px;
+  font-size: 13px;
+}
+.tour-coach .element-practice button:disabled {
+  border-color: #dad8d1;
+  background: white;
+  color: #494844;
+  cursor: default;
+}
+.tour-coach .element-practice button[aria-pressed="true"] {
+  background: #a43c12;
+  color: white;
+}
+.tour-coach .element-practice > button + div {
+  margin-top: 8px;
+}
+.tour-coach .element-practice span {
+  color: #494844;
+  font-size: 13px;
+}

@@ -1,3 +1,4 @@
+import { ElementPractice } from "./ElementPractice";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CodeXml, UserRound } from "lucide-react";
 import { mountPractice } from "./drag-practice";
@@ -148,6 +149,7 @@ export default function StudioTour({
         </div>
         <h2 id="tour-title">{title}</h2>
         <p id="tour-body">{body}</p>
+        {role === "client" && selector === "@elements" && <ElementPractice />}
         {practice && (
           <div className="demo-actions">
             <button id="watch">Watch again</button>

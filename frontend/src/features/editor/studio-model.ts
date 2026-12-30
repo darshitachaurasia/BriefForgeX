@@ -254,3 +254,25 @@ export function sectionDropTarget(
   const last = candidates.at(-1);
   return last ? { id: last.id, edge: "after" as const } : null;
 }
+
+// Keep stable keys so removing a card never transfers its styles to its neighbour.
+export function removeSelection(
+  project: BriefProject,
+  element: CanvasElement,
+): BriefProject {
+  const block = project.blocks.find((b) => b.id === project.selected);
+  if (!block || project.role !== "client") return project;
+  const key = element.startsWith("feature-")
+    ? (element.replace("feature-", "card-") as CanvasElement)
+    : element;
+  if (block.removedElements?.includes(key)) return project;
+  const blocks =
+    key === "block"
+      ? project.blocks.filter((b) => b.id !== block.id)
+      : project.blocks.map((b) =>
+          b.id !== block.id
+            ? b
+            : { ...b, removedElements: [...(b.removedElements ?? []), key] },
+        );
+  return { ...project, blocks, selected: "" };
+}

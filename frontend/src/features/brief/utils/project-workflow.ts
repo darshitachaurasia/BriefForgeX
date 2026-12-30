@@ -214,12 +214,25 @@ export function buildBriefMarkdown(project: BriefProject): string {
     "## Visual design",
     ...allPages(project).flatMap((page) => [
       `### ${page.name} (${project.pageScopeConfirmed ? "page scope confirmed" : "proposed page"})`,
-      ...page.blocks.flatMap((block) => [
-        `- ${block.type}: ${block.title}${block.body ? ` — ${block.body}` : ""}${block.button ? ` [${block.button}]` : ""}`,
-        ...Object.values(block.labels ?? {}).map(
-          (value) => "  - Canvas label: " + value,
-        ),
-      ]),
+      ...page.blocks.flatMap((block) => {
+        const removed = new Set<string>(block.removedElements);
+        const title = removed.has("title") ? "" : block.title;
+        const body = removed.has("body")
+          ? ""
+          : block.type === "Features"
+            ? block.body
+                .split(" · ")
+                .filter((_, i) => !removed.has(`card-${i}`))
+                .join(" · ")
+            : block.body;
+        const button = removed.has("button") ? "" : block.button;
+        return [
+          `- ${block.type}: ${title}${body ? ` — ${body}` : ""}${button ? ` [${button}]` : ""}`,
+          ...Object.entries(block.labels ?? {})
+            .filter(([key]) => !removed.has(key))
+            .map(([, value]) => "  - Canvas label: " + value),
+        ];
+      }),
     ]),
     "",
     "## Technical plan",

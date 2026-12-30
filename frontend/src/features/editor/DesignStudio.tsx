@@ -51,6 +51,7 @@ import {
   spacingSides,
   allPages,
   elementStyle,
+  removeSelection,
   moveBlockAt,
   sectionDropTarget,
   switchPage,
@@ -365,6 +366,9 @@ export function DesignCanvas({
   const header =
     blocks.find((item) =>
       Object.keys({
+        ...Object.fromEntries(
+          (item.removedElements ?? []).map((key) => [key, true]),
+        ),
         ...item.labels,
         ...item.elementStyles,
         ...item.positions?.desktop,
@@ -378,6 +382,7 @@ export function DesignCanvas({
     save?: (value: string) => void,
   ) {
     if (!owner) return fallback;
+    if (owner.removedElements?.includes(key)) return null;
     const style =
       owner.elementStyles?.[key] ??
       (key.startsWith("feature-") ? owner.elementStyles?.body : undefined);
@@ -434,25 +439,26 @@ export function DesignCanvas({
           onMove: (point: ElementPosition) =>
             onPosition?.(block.id, key, point),
         });
-        const text = (key: "title" | "body" | "button", className: string) => (
-          <InlineText
-            {...placement(key)}
-            value={block[key]}
-            required={key === "title"}
-            editable={editable}
-            onSave={(value) => onText(block.id, key, value)}
-            onSelect={() => onSelect(block.id, key)}
-            style={{
-              ...cssStyle(elementStyle(block, key)),
-              ...(key === "title" &&
-              block.type === "Hero" &&
-              !block.elementStyles?.title?.width
-                ? { maxWidth: undefined }
-                : {}),
-            }}
-            className={`${className} ${selectedBlock && element === key ? "element-selected" : ""}`}
-          />
-        );
+        const text = (key: "title" | "body" | "button", className: string) =>
+          !block.removedElements?.includes(key) && (
+            <InlineText
+              {...placement(key)}
+              value={block[key]}
+              required={key === "title"}
+              editable={editable}
+              onSave={(value) => onText(block.id, key, value)}
+              onSelect={() => onSelect(block.id, key)}
+              style={{
+                ...cssStyle(elementStyle(block, key)),
+                ...(key === "title" &&
+                block.type === "Hero" &&
+                !block.elementStyles?.title?.width
+                  ? { maxWidth: undefined }
+                  : {}),
+              }}
+              className={`${className} ${selectedBlock && element === key ? "element-selected" : ""}`}
+            />
+          );
         return (
           <section
             key={block.id}
@@ -526,44 +532,53 @@ export function DesignCanvas({
             {text("title", "live-title")}
             {block.type === "Features" && block.body.includes(" · ") ? (
               <div className="live-feature-grid">
-                {block.body.split(" · ").map((item, index) => (
-                  <FeatureCard
-                    key={index}
-                    active={selectedBlock && element === "card-" + index}
-                    style={
-                      block.elementStyles?.[("card-" + index) as CanvasLabel]
-                        ? cssStyle(
-                            elementStyle(
-                              block,
-                              ("card-" + index) as CanvasLabel,
+                {block.body.split(" · ").map(
+                  (item, index) =>
+                    !block.removedElements?.includes(`card-${index}`) && (
+                      <FeatureCard
+                        key={index}
+                        active={selectedBlock && element === "card-" + index}
+                        style={
+                          block.elementStyles?.[
+                            ("card-" + index) as CanvasLabel
+                          ]
+                            ? cssStyle(
+                                elementStyle(
+                                  block,
+                                  ("card-" + index) as CanvasLabel,
+                                ),
+                              )
+                            : {}
+                        }
+                        position={placement("card-" + index).position}
+                        onMove={
+                          editable
+                            ? placement("card-" + index).onMove
+                            : undefined
+                        }
+                        onSelect={() =>
+                          onSelect(block.id, ("card-" + index) as CanvasLabel)
+                        }
+                      >
+                        {label(
+                          block,
+                          ("feature-" + index) as CanvasLabel,
+                          item,
+                          (value) =>
+                            onText(
+                              block.id,
+                              "body",
+                              block.body
+                                .split(" · ")
+                                .map((entry, i) =>
+                                  i === index ? value : entry,
+                                )
+                                .join(" · "),
                             ),
-                          )
-                        : {}
-                    }
-                    position={placement("card-" + index).position}
-                    onMove={
-                      editable ? placement("card-" + index).onMove : undefined
-                    }
-                    onSelect={() =>
-                      onSelect(block.id, ("card-" + index) as CanvasLabel)
-                    }
-                  >
-                    {label(
-                      block,
-                      ("feature-" + index) as CanvasLabel,
-                      item,
-                      (value) =>
-                        onText(
-                          block.id,
-                          "body",
-                          block.body
-                            .split(" · ")
-                            .map((entry, i) => (i === index ? value : entry))
-                            .join(" · "),
-                        ),
-                    )}
-                  </FeatureCard>
-                ))}
+                        )}
+                      </FeatureCard>
+                    ),
+                )}
               </div>
             ) : (
               text("body", "live-body")
@@ -651,7 +666,7 @@ export function DesignStudio({
       const index = project.blocks.findIndex((b) => b.id === target?.id);
       const before =
         target?.edge === "after" ? project.blocks[index + 1]?.id : target?.id;
-      if (page) controller.addBlock(adding, before ?? null);
+      if (page) addSection(adding, before ?? null);
       else navigate("scope");
       endPaletteDrag();
     } else setInsertion(target);
@@ -717,13 +732,24 @@ export function DesignStudio({
     }));
     setElement("block");
   }
+
+  function addSection(type: CanvasBlock["type"], before: string | null = null) {
+    setElement("block");
+    setTab("properties");
+    controller.addBlock(type, before);
+  }
+  const deleteLabel = element === "block" ? "Delete section" : "Delete element";
   function remove() {
-    if (!block || !editable) return;
-    controller.commitProject("Element removed", block.title, (current) => ({
-      ...current,
-      blocks: current.blocks.filter((b) => b.id !== block.id),
-      selected: "",
-    }));
+    if (!block || !editable || preview) return;
+    controller.commitProject("Element removed", block.title, (current) =>
+      removeSelection(current, element),
+    );
+    setElement("block");
+    controller.showToast(
+      element === "block"
+        ? "Section deleted. Use Undo to restore."
+        : "Element deleted. Use Undo to restore.",
+    );
   }
   const numberFields = [
     ["width", "Width % (0 = auto)", 0, 100],
@@ -814,7 +840,7 @@ export function DesignStudio({
                       setAdding(type);
                     }}
                     onClick={() => {
-                      if (page) controller.addBlock(type);
+                      if (page) addSection(type);
                       else navigate("scope");
                       setPalette(false);
                     }}
@@ -838,7 +864,10 @@ export function DesignStudio({
                     <Button
                       small
                       disabled={!project.designUndo.length}
-                      onClick={() => controller.restoreDesign("undo")}
+                      onClick={() => {
+                        setElement("block");
+                        controller.restoreDesign("undo");
+                      }}
                     >
                       <Undo2 size={18} />
                       <span className="sr-action">Undo</span>
@@ -846,11 +875,20 @@ export function DesignStudio({
                     <Button
                       small
                       disabled={!project.designRedo.length}
-                      onClick={() => controller.restoreDesign("redo")}
+                      onClick={() => {
+                        setElement("block");
+                        controller.restoreDesign("redo");
+                      }}
                     >
                       <Redo2 size={18} />
                       <span className="sr-action">Redo</span>
                     </Button>
+                    {block && (
+                      <Button small danger onClick={remove}>
+                        <Trash2 size={15} />
+                        {deleteLabel}
+                      </Button>
+                    )}
                   </>
                 )}
               </div>
@@ -1039,10 +1077,27 @@ export function DesignStudio({
                     onChange={(background) => updateStyle({ background })}
                   />
                   <ElementLayout style={style} update={updateStyle} />
+                  {block.removedElements?.map((key) => (
+                    <Button
+                      small
+                      key={key}
+                      onClick={() =>
+                        editBlock(block.id, (b) => ({
+                          ...b,
+                          removedElements: (b.removedElements ?? []).filter(
+                            (k) => k !== key,
+                          ),
+                        }))
+                      }
+                    >
+                      Restore{" "}
+                      {key.startsWith("link-") ? "navigation link" : key}
+                    </Button>
+                  ))}
                   <div className="row between wrap">
                     <TextTools style={style} update={updateStyle} />{" "}
                     <Button small danger onClick={remove}>
-                      <Trash2 size={15} /> Delete section
+                      <Trash2 size={15} /> {deleteLabel}
                     </Button>
                   </div>
                   <details className="studio-sizing">
@@ -1160,7 +1215,13 @@ export function DesignStudio({
                   new FormData(e.currentTarget).get("headline") ?? "",
                 ).trim();
                 if (title && title !== block.title)
-                  editBlock(block.id, (b) => ({ ...b, title }));
+                  editBlock(block.id, (b) => ({
+                    ...b,
+                    title,
+                    removedElements: (b.removedElements ?? []).filter(
+                      (k) => k !== "title",
+                    ),
+                  }));
               }}
             >
               <label className="field">

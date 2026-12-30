@@ -1,5 +1,10 @@
 import { toggleDeveloperDelivery } from "@/features/proposal/proposal-model";
-import { allPages, addPage, switchPage } from "@/features/editor/studio-model";
+import {
+  removeSelection,
+  allPages,
+  addPage,
+  switchPage,
+} from "@/features/editor/studio-model";
 import { newProposal } from "@/features/proposal/proposal-model";
 import { createBrief } from "./project";
 import { expect, test } from "vitest";
@@ -358,4 +363,20 @@ test("includes custom canvas labels in the exported design", () => {
   expect(buildBriefMarkdown(project)).toContain(
     "Canvas label: Neighborhood fair",
   );
+});
+
+test("removing a button keeps the section and supports undo, redo and export", () => {
+  const start = { ...readyProject(), selected: "block-1" };
+  const removed = commitProjectChange(start, "Delete", "", (p) =>
+    removeSelection(p, "button"),
+  );
+  expect(removed.blocks).toHaveLength(1);
+  expect(buildBriefMarkdown(removed)).not.toContain("[Register]");
+  expect(buildBriefMarkdown(removed)).toContain("Community event — Welcome");
+  const undo = restoreSnapshot(removed, "undo");
+  expect(buildBriefMarkdown(undo)).toContain("[Register]");
+  expect(restoreSnapshot(undo, "redo").blocks).toEqual(removed.blocks);
+  expect(removeSelection(start, "block").blocks).toHaveLength(0);
+  const developer = { ...start, role: "developer" as const };
+  expect(removeSelection(developer, "block")).toBe(developer);
 });

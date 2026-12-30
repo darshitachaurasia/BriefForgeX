@@ -40,6 +40,7 @@ export interface CanvasBlock {
   button: string;
   style?: BlockStyle;
   labels?: Partial<Record<CanvasLabel, string>>;
+  removedElements?: CanvasElement[];
   elementStyles?: Partial<Record<CanvasElement, BlockStyle>>;
 }
 
