@@ -939,109 +939,6 @@ export function DesignStudio({
         </CanvasViewport>
       </div>
       <aside className="studio-right">
-        <section className="studio-panel panel page-picker">
-          <div className="row between">
-            <h2 className="icon-heading">
-              <Layers size={18} />
-              Pages
-            </h2>
-            {editable && (
-              <button className="text-action" onClick={() => navigate("scope")}>
-                Manage
-              </button>
-            )}
-          </div>
-          {pages.map((p) => (
-            <button
-              key={p.id}
-              className="pick-page"
-              aria-pressed={p.id === page?.id}
-              onClick={() => {
-                setElement("block");
-                controller.updateProject((c) => switchPage(c, p.id));
-              }}
-            >
-              <PanelTop size={17} />
-              <span>{p.name}</span>
-              <small>{p.id === page?.id ? "Selected" : "View"}</small>
-            </button>
-          ))}
-        </section>
-        {editable && !preview && block && (
-          <section className="studio-panel panel quick-edit">
-            <h2 className="icon-heading">
-              <SlidersHorizontal size={18} />
-              {block.type} section
-            </h2>
-            <form
-              key={block.id + block.title}
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const title = String(
-                  new FormData(e.currentTarget).get("headline") ?? "",
-                ).trim();
-                if (title && title !== block.title)
-                  editBlock(block.id, (b) => ({ ...b, title }));
-              }}
-            >
-              <label className="field">
-                Headline
-                <input
-                  name="headline"
-                  required
-                  maxLength={500}
-                  defaultValue={block.title}
-                />
-              </label>
-              <div className="row wrap">
-                <span className="small muted">Colors</span>
-                {["#164d3c", "#dceeb8", "#f3f6ef", "#242422"].map(
-                  (color, i) => (
-                    <button
-                      type="button"
-                      key={color}
-                      className="paint"
-                      aria-label={"Section color " + color}
-                      style={{ background: color }}
-                      onClick={() =>
-                        editBlock(block.id, (b) => ({
-                          ...b,
-                          style: {
-                            ...elementStyle(b, "block"),
-                            background: color,
-                            color: i === 0 || i === 3 ? "#ffffff" : "#242422",
-                          },
-                        }))
-                      }
-                    />
-                  ),
-                )}
-              </div>
-              <Button type="submit" small>
-                <CheckCircle2 size={15} />
-                Apply text
-              </Button>
-            </form>
-          </section>
-        )}
-        {editable ? (
-          <Button onClick={() => navigate("review")}>
-            <ArrowRight size={16} />
-            Review & export
-          </Button>
-        ) : (
-          <>
-            <section className="studio-panel panel">
-              <h2>Original request</h2>
-              <p>{project.raw}</p>
-            </section>
-            <Button primary onClick={() => navigate("questions")}>
-              Ask about this design
-            </Button>
-          </>
-        )}
-
         {editable && !preview ? (
           <details className="studio-panel panel inspector-panel">
             <summary>Advanced design tools</summary>
@@ -1219,6 +1116,109 @@ export function DesignStudio({
             </div>
           </details>
         ) : null}
+
+        <section className="studio-panel panel page-picker">
+          <div className="row between">
+            <h2 className="icon-heading">
+              <Layers size={18} />
+              Pages
+            </h2>
+            {editable && (
+              <button className="text-action" onClick={() => navigate("scope")}>
+                Manage
+              </button>
+            )}
+          </div>
+          {pages.map((p) => (
+            <button
+              key={p.id}
+              className="pick-page"
+              aria-pressed={p.id === page?.id}
+              onClick={() => {
+                setElement("block");
+                controller.updateProject((c) => switchPage(c, p.id));
+              }}
+            >
+              <PanelTop size={17} />
+              <span>{p.name}</span>
+              <small>{p.id === page?.id ? "Selected" : "View"}</small>
+            </button>
+          ))}
+        </section>
+        {editable && !preview && block && (
+          <section className="studio-panel panel quick-edit">
+            <h2 className="icon-heading">
+              <SlidersHorizontal size={18} />
+              {block.type} section
+            </h2>
+            <form
+              key={block.id + block.title}
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const title = String(
+                  new FormData(e.currentTarget).get("headline") ?? "",
+                ).trim();
+                if (title && title !== block.title)
+                  editBlock(block.id, (b) => ({ ...b, title }));
+              }}
+            >
+              <label className="field">
+                Headline
+                <input
+                  name="headline"
+                  required
+                  maxLength={500}
+                  defaultValue={block.title}
+                />
+              </label>
+              <div className="row wrap">
+                <span className="small muted">Colors</span>
+                {["#164d3c", "#dceeb8", "#f3f6ef", "#242422"].map(
+                  (color, i) => (
+                    <button
+                      type="button"
+                      key={color}
+                      className="paint"
+                      aria-label={"Section color " + color}
+                      style={{ background: color }}
+                      onClick={() =>
+                        editBlock(block.id, (b) => ({
+                          ...b,
+                          style: {
+                            ...elementStyle(b, "block"),
+                            background: color,
+                            color: i === 0 || i === 3 ? "#ffffff" : "#242422",
+                          },
+                        }))
+                      }
+                    />
+                  ),
+                )}
+              </div>
+              <Button type="submit" small>
+                <CheckCircle2 size={15} />
+                Apply text
+              </Button>
+            </form>
+          </section>
+        )}
+        {editable ? (
+          <Button onClick={() => navigate("review")}>
+            <ArrowRight size={16} />
+            Review & export
+          </Button>
+        ) : (
+          <>
+            <section className="studio-panel panel">
+              <h2>Original request</h2>
+              <p>{project.raw}</p>
+            </section>
+            <Button primary onClick={() => navigate("questions")}>
+              Ask about this design
+            </Button>
+          </>
+        )}
       </aside>
     </div>
   );
